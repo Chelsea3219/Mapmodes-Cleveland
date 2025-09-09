@@ -1,0 +1,27 @@
+version = 0.1
+[default]
+[default.deploy]
+[default.deploy.parameters]
+stack_name = "mapsmodes-dev"
+s3_prefix = "mapsmodes-dev"
+region = "us-east-2"
+profile = "default"
+confirm_changeset = true
+capabilities = "CAPABILITY_IAM"
+parameter_overrides = "Environment=\"dev\" ProjectName=\"mapsmodes\""
+image_repositories = []
+resolve_s3 = true
+disable_rollback = true
+
+[prod]
+[prod.deploy]
+[prod.deploy.parameters]
+stack_name = "mapsmodes-prod"
+s3_bucket = "mapsmodes-sam-deployments"
+s3_prefix = "mapsmodes-prod"
+region = "us-east-2"
+profile = "default"
+confirm_changeset = true
+capabilities = "CAPABILITY_IAM"
+parameter_overrides = "Environment=prod ProjectName=mapsmodes"
+image_repositories = []

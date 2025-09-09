@@ -1,0 +1,330 @@
+openapi: 3.0.0
+info:
+  title: MapsModes API
+  description: API for neighborhood walkability and bikeability data
+  version: 0.1.0
+  contact:
+    name: MapsModes Team
+    email: team@mapsmodes.com
+
+servers:
+  - url: https://api.mapsmodes.com
+    description: Production server
+  - url: http://localhost:8000
+    description: Development server
+
+paths:
+  /health:
+    get:
+      tags:
+        - Health
+      summary: Health check
+      description: Check API health status
+      responses:
+        '200':
+          description: API is healthy
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthResponse'
+
+  /tracts/summary:
+    get:
+      tags:
+        - Tracts
+      summary: Get tract summaries
+      description: Get tract geometries with walkability/bikeability metrics
+      parameters:
+        - name: city
+          in: query
+          description: City name filter
+          required: false
+          schema:
+            type: string
+            example: "Cleveland"
+        - name: vintage
+          in: query
+          description: Data vintage year
+          required: false
+          schema:
+            type: string
+            default: "2022"
+            example: "2022"
+        - name: format
+          in: query
+          description: Response format
+          required: false
+          schema:
+            type: string
+            enum: [geojson, topojson]
+            default: geojson
+      responses:
+        '200':
+          description: Tract summary data
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TractSummaryResponse'
+        '400':
+          description: Invalid parameters
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /scatter:
+    get:
+      tags:
+        - Analytics
+      summary: Get scatter plot data
+      description: Get correlation data between two metrics
+      parameters:
+        - name: city
+          in: query
+          description: City name filter
+          required: false
+          schema:
+            type: string
+        - name: x_metric
+          in: query
+          description: X-axis metric name
+          required: true
+          schema:
+            type: string
+            enum: [walk_score, bike_score, transit_score, density]
+        - name: y_metric
+          in: query
+          description: Y-axis metric name
+          required: true
+          schema:
+            type: string
+            enum: [walk_score, bike_score, transit_score, density]
+      responses:
+        '200':
+          description: Scatter plot data
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ScatterResponse'
+
+  /scenario/bikelanes:
+    post:
+      tags:
+        - Scenario
+      summary: Analyze bike lane scenario
+      description: Analyze impact of proposed bike lanes on accessibility
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BikelaneScenario'
+      responses:
+        '200':
+          description: Scenario analysis results
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ScenarioResult'
+
+components:
+  schemas:
+    HealthResponse:
+      type: object
+      properties:
+        status:
+          type: string
+          example: "healthy"
+        message:
+          type: string
+          example: "MapsModes API is running"
+      required:
+        - status
+        - message
+
+    TractSummaryResponse:
+      type: object
+      properties:
+        type:
+          type: string
+          enum: [FeatureCollection]
+        features:
+          type: array
+          items:
+            $ref: '#/components/schemas/TractFeature'
+        metadata:
+          $ref: '#/components/schemas/TractMetadata'
+
+    TractFeature:
+      type: object
+      properties:
+        type:
+          type: string
+          enum: [Feature]
+        geometry:
+          $ref: '#/components/schemas/Geometry'
+        properties:
+          $ref: '#/components/schemas/TractProperties'
+
+    TractProperties:
+      type: object
+      properties:
+        geoid:
+          type: string
+          description: Census tract GEOID
+        name:
+          type: string
+          description: Tract name
+        walk_score:
+          type: number
+          format: float
+          description: Walkability score (0-100)
+        bike_score:
+          type: number
+          format: float
+          description: Bikeability score (0-100)
+        transit_score:
+          type: number
+          format: float
+          description: Transit accessibility score (0-100)
+        population:
+          type: integer
+          description: Total population
+        density:
+          type: number
+          format: float
+          description: Population density (per sq km)
+
+    TractMetadata:
+      type: object
+      properties:
+        city:
+          type: string
+        vintage:
+          type: string
+        format:
+          type: string
+        count:
+          type: integer
+
+    ScatterResponse:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/ScatterPoint'
+        correlation:
+          $ref: '#/components/schemas/CorrelationStats'
+        metadata:
+          $ref: '#/components/schemas/ScatterMetadata'
+
+    ScatterPoint:
+      type: object
+      properties:
+        geoid:
+          type: string
+        x:
+          type: number
+        y:
+          type: number
+
+    CorrelationStats:
+      type: object
+      properties:
+        r:
+          type: number
+          format: float
+          description: Correlation coefficient
+        r_squared:
+          type: number
+          format: float
+          description: R-squared value
+        p_value:
+          type: number
+          format: float
+          description: Statistical significance
+
+    ScatterMetadata:
+      type: object
+      properties:
+        city:
+          type: string
+        x_metric:
+          type: string
+        y_metric:
+          type: string
+        count:
+          type: integer
+
+    BikelaneScenario:
+      type: object
+      properties:
+        type:
+          type: string
+          enum: [FeatureCollection]
+        features:
+          type: array
+          items:
+            $ref: '#/components/schemas/BikelaneFeature'
+
+    BikelaneFeature:
+      type: object
+      properties:
+        type:
+          type: string
+          enum: [Feature]
+        geometry:
+          $ref: '#/components/schemas/LineStringGeometry'
+        properties:
+          type: object
+
+    ScenarioResult:
+      type: object
+      properties:
+        affected_tracts:
+          type: array
+          items:
+            type: string
+        index_changes:
+          type: object
+          additionalProperties:
+            type: number
+        bike_mode_changes:
+          type: object
+          additionalProperties:
+            type: number
+
+    Geometry:
+      type: object
+      properties:
+        type:
+          type: string
+          enum: [Polygon, MultiPolygon]
+        coordinates:
+          type: array
+
+    LineStringGeometry:
+      type: object
+      properties:
+        type:
+          type: string
+          enum: [LineString]
+        coordinates:
+          type: array
+          items:
+            type: array
+            items:
+              type: number
+
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+          description: Error message
+        detail:
+          type: string
+          description: Detailed error information
+      required:
+        - error

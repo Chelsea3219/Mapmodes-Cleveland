@@ -1,0 +1,346 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: MapsModes API infrastructure
+
+Parameters:
+  Environment:
+    Type: String
+    Default: dev
+    AllowedValues: [dev, prod]
+    Description: Environment name
+  
+  ProjectName:
+    Type: String
+    Default: mapsmodes
+    Description: Project name for resource naming
+
+  CensusApiKey:
+    Type: String
+    NoEcho: true
+    Default: ""
+    Description: Census API key for ACS data access (use Parameter Store instead)
+
+Conditions:
+  IsProd: !Equals [!Ref Environment, prod]
+
+Globals:
+  Function:
+    Timeout: 30
+    MemorySize: 512
+    Runtime: python3.12
+    Environment:
+      Variables:
+        ENVIRONMENT: !Ref Environment
+        ATHENA_WORKGROUP: !Sub "${ProjectName}-${Environment}-workgroup"
+        ATHENA_DATABASE: !Sub "${ProjectName}_${Environment}_curated"
+        S3_CURATED_BUCKET: !Sub "${ProjectName}-${Environment}-curated-data"
+        S3_TOPO_BUCKET: !Sub "${ProjectName}-${Environment}-topology-tiles"
+
+Resources:
+  # API Lambda Function
+  MapsModesFastAPI:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub "${ProjectName}-${Environment}-api"
+      CodeUri: ../../apps/api/
+      Handler: src.main.lambda_handler
+      Events:
+        ApiGateway:
+          Type: Api
+          Properties:
+            RestApiId: !Ref MapsModesApi
+            Path: /{proxy+}
+            Method: ANY
+        ApiGatewayRoot:
+          Type: Api
+          Properties:
+            RestApiId: !Ref MapsModesApi
+            Path: /
+            Method: ANY
+      Policies:
+        - S3ReadPolicy:
+            BucketName: !Ref CuratedDataBucket
+        - S3ReadPolicy:
+            BucketName: !Ref TopologyTilesBucket
+        - Statement:
+          - Effect: Allow
+            Action:
+              - athena:StartQueryExecution
+              - athena:GetQueryExecution
+              - athena:GetQueryResults
+              - athena:GetWorkGroup
+            Resource: "*"
+          - Effect: Allow
+            Action:
+              - glue:GetTable
+              - glue:GetDatabase
+              - glue:GetPartitions
+            Resource: "*"
+
+  # ETL Lambda Functions
+  ACSIngestFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub "${ProjectName}-${Environment}-acs-ingest"
+      CodeUri: ../../apps/etl/
+      Handler: jobs.acs_ingest.lambda_handler
+      Timeout: 900  # 15 minutes for data processing
+      MemorySize: 1024
+      Environment:
+        Variables:
+          CENSUS_API_KEY: !Ref CensusApiKey
+      Events:
+        ScheduledEvent:
+          Type: Schedule
+          Properties:
+            Schedule: cron(0 6 1 * ? *)  # Monthly at 6 AM UTC on 1st day
+            Description: "Monthly ACS data ingestion"
+            Enabled: !If [IsProd, true, false]
+      Policies:
+        - S3FullAccessPolicy:
+            BucketName: !Ref RawDataBucket
+        - Statement:
+          - Effect: Allow
+            Action:
+              - ssm:GetParameter
+              - ssm:GetParameters
+            Resource: !Sub "arn:aws:ssm:${AWS::Region}:${AWS::AccountId}:parameter/${ProjectName}/*"
+
+  OSMExtractFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub "${ProjectName}-${Environment}-osm-extract"
+      CodeUri: ../../apps/etl/
+      Handler: jobs.osm_extract.lambda_handler
+      Timeout: 900  # 15 minutes for OSM data processing
+      MemorySize: 2048  # More memory for geospatial processing
+      Events:
+        ScheduledEvent:
+          Type: Schedule
+          Properties:
+            Schedule: cron(0 7 1 * ? *)  # Monthly at 7 AM UTC on 1st day
+            Description: "Monthly OSM data extraction"
+            Enabled: !If [IsProd, true, false]
+      Policies:
+        - S3FullAccessPolicy:
+            BucketName: !Ref RawDataBucket
+
+  AggregateIndicesFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub "${ProjectName}-${Environment}-aggregate-indices"
+      CodeUri: ../../apps/etl/
+      Handler: jobs.aggregate_indices.lambda_handler
+      Timeout: 900  # 15 minutes for index calculations
+      MemorySize: 2048
+      Events:
+        ScheduledEvent:
+          Type: Schedule
+          Properties:
+            Schedule: cron(0 8 1 * ? *)  # Monthly at 8 AM UTC on 1st day
+            Description: "Monthly index aggregation"
+            Enabled: !If [IsProd, true, false]
+      Policies:
+        - S3ReadPolicy:
+            BucketName: !Ref RawDataBucket
+        - S3FullAccessPolicy:
+            BucketName: !Ref CuratedDataBucket
+        - Statement:
+          - Effect: Allow
+            Action:
+              - athena:StartQueryExecution
+              - athena:GetQueryExecution
+              - athena:GetQueryResults
+            Resource: "*"
+          - Effect: Allow
+            Action:
+              - glue:CreateTable
+              - glue:UpdateTable
+              - glue:GetTable
+              - glue:CreatePartition
+            Resource: "*"
+
+  PublishTractSummaryFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub "${ProjectName}-${Environment}-publish-tract-summary"
+      CodeUri: ../../apps/etl/
+      Handler: jobs.publish_tract_summary.lambda_handler
+      Timeout: 600  # 10 minutes for final processing
+      MemorySize: 1024
+      Events:
+        ScheduledEvent:
+          Type: Schedule
+          Properties:
+            Schedule: cron(0 9 1 * ? *)  # Monthly at 9 AM UTC on 1st day
+            Description: "Monthly tract summary publication"
+            Enabled: !If [IsProd, true, false]
+      Policies:
+        - S3ReadPolicy:
+            BucketName: !Ref CuratedDataBucket
+        - S3FullAccessPolicy:
+            BucketName: !Ref TopologyTilesBucket
+        - Statement:
+          - Effect: Allow
+            Action:
+              - athena:StartQueryExecution
+              - athena:GetQueryExecution
+              - athena:GetQueryResults
+            Resource: "*"
+
+  # API Gateway
+  MapsModesApi:
+    Type: AWS::Serverless::Api
+    Properties:
+      Name: !Sub "${ProjectName}-${Environment}-api"
+      StageName: !Ref Environment
+      Cors:
+        AllowOrigin: !Sub "'http://${ProjectName}-${Environment}-frontend.s3-website.${AWS::Region}.amazonaws.com,http://localhost:5173,http://localhost:3000'"
+        AllowHeaders: "'Content-Type,X-Amz-Date,Authorization,X-Api-Key,X-Amz-Security-Token'"
+        AllowMethods: "'GET,POST,PUT,DELETE,OPTIONS'"
+      DefinitionBody:
+        swagger: "2.0"
+        info:
+          title: !Sub "${ProjectName}-api"
+        paths:
+          /{proxy+}:
+            x-amazon-apigateway-any-method:
+              x-amazon-apigateway-integration:
+                uri: !Sub "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${MapsModesFastAPI.Arn}/invocations"
+                passthroughBehavior: "when_no_match"
+                httpMethod: "POST"
+                type: "aws_proxy"
+
+  # S3 Buckets with DeletionPolicy: Retain
+  RawDataBucket:
+    Type: AWS::S3::Bucket
+    DeletionPolicy: Retain
+    Properties:
+      BucketName: !Sub "${ProjectName}-${Environment}-raw-data"
+      VersioningConfiguration:
+        Status: Enabled
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+
+  CuratedDataBucket:
+    Type: AWS::S3::Bucket
+    DeletionPolicy: Retain
+    Properties:
+      BucketName: !Sub "${ProjectName}-${Environment}-curated-data"
+      VersioningConfiguration:
+        Status: Enabled
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+
+  TopologyTilesBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketName: !Sub "${ProjectName}-${Environment}-topology-tiles"
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: false
+        BlockPublicPolicy: false
+        IgnorePublicAcls: false
+        RestrictPublicBuckets: false
+      CorsConfiguration:
+        CorsRules:
+          - AllowedHeaders: ["*"]
+            AllowedMethods: [GET]
+            AllowedOrigins: ["*"]
+
+  FrontendBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketName: !Sub "${ProjectName}-${Environment}-frontend"
+      WebsiteConfiguration:
+        IndexDocument: index.html
+        ErrorDocument: error.html
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: false
+        BlockPublicPolicy: false
+        IgnorePublicAcls: false
+        RestrictPublicBuckets: false
+
+  # S3 Bucket Policy for Frontend
+  FrontendBucketPolicy:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref FrontendBucket
+      PolicyDocument:
+        Statement:
+          - Sid: PublicReadGetObject
+            Effect: Allow
+            Principal: "*"
+            Action: s3:GetObject
+            Resource: !Sub "${FrontendBucket.Arn}/*"
+
+  # Athena Workgroup
+  AthenaWorkgroup:
+    Type: AWS::Athena::WorkGroup
+    Properties:
+      Name: !Sub "${ProjectName}-${Environment}-workgroup"
+      Description: !Sub "Athena workgroup for ${ProjectName} ${Environment}"
+      State: ENABLED
+      WorkGroupConfiguration:
+        ResultConfiguration:
+          OutputLocation: !Sub "s3://${ProjectName}-${Environment}-athena-results/"
+        EnforceWorkGroupConfiguration: true
+
+  # Athena Results Bucket
+  AthenaResultsBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketName: !Sub "${ProjectName}-${Environment}-athena-results"
+      LifecycleConfiguration:
+        Rules:
+          - Id: DeleteOldQueryResults
+            Status: Enabled
+            ExpirationInDays: 30
+
+  # Glue Database with DeletionPolicy: Retain
+  GlueDatabase:
+    Type: AWS::Glue::Database
+    DeletionPolicy: Retain
+    Properties:
+      CatalogId: !Ref AWS::AccountId
+      DatabaseInput:
+        Name: !Sub "${ProjectName}_${Environment}_curated"
+        Description: !Sub "Curated data database for ${ProjectName} ${Environment}"
+
+  # Note: CloudFront distribution can be added later for production
+
+Outputs:
+  ApiGatewayUrl:
+    Description: "API Gateway endpoint URL"
+    Value: !Sub "https://${MapsModesApi}.execute-api.${AWS::Region}.amazonaws.com/${Environment}/"
+    Export:
+      Name: !Sub "${ProjectName}-${Environment}-api-url"
+
+  RawDataBucketName:
+    Description: "Raw data S3 bucket name"
+    Value: !Ref RawDataBucket
+    Export:
+      Name: !Sub "${ProjectName}-${Environment}-raw-bucket"
+
+  CuratedDataBucketName:
+    Description: "Curated data S3 bucket name"
+    Value: !Ref CuratedDataBucket
+    Export:
+      Name: !Sub "${ProjectName}-${Environment}-curated-bucket"
+
+  ETLFunctionNames:
+    Description: "ETL Lambda function names"
+    Value: !Sub "${ACSIngestFunction},${OSMExtractFunction},${AggregateIndicesFunction},${PublishTractSummaryFunction}"
+    Export:
+      Name: !Sub "${ProjectName}-${Environment}-etl-functions"
+
+  FrontendUrl:
+    Description: "Frontend website URL"
+    Value: !Sub "http://${FrontendBucket}.s3-website.${AWS::Region}.amazonaws.com"
+    Export:
+      Name: !Sub "${ProjectName}-${Environment}-frontend-url"
