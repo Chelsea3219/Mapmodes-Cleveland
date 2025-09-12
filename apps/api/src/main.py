@@ -9,8 +9,8 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from mangum import Mangum
 
-from src.routers import health, tracts, scatter, scenario
 from src.core.config import settings
+from src.routers import health, scatter, scenario, tracts
 
 # Create FastAPI application
 app = FastAPI(
@@ -41,5 +41,5 @@ lambda_handler = Mangum(app, lifespan="off")
 
 if __name__ == "__main__":
     import uvicorn
-    
+
     uvicorn.run("main:app", host="0.0.0.0", port=8000, reload=True)

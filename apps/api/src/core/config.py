@@ -2,36 +2,34 @@
 Application configuration settings.
 """
 
-import os
-from typing import List
 from pydantic_settings import BaseSettings
 
 
 class Settings(BaseSettings):
     """Application settings loaded from environment variables."""
-    
+
     # AWS Configuration
     AWS_REGION: str = "us-east-2"
     AWS_PROFILE: str = "default"
-    
+
     # Athena Configuration
     ATHENA_WORKGROUP: str = "mapsmodes-workgroup"
     ATHENA_DATABASE: str = "mapsmodes_curated"
     ATHENA_OUTPUT_LOCATION: str = "s3://mapsmodes-athena-results/"
-    
+
     # S3 Bucket Configuration
     S3_RAW_BUCKET: str = "mapsmodes-raw-data"
     S3_CURATED_BUCKET: str = "mapsmodes-curated-data"
     S3_TOPO_BUCKET: str = "mapsmodes-topology-tiles"
-    
+
     # API Configuration
-    CORS_ORIGINS: List[str] = [
+    CORS_ORIGINS: list[str] = [
         "http://localhost:5173",
-        "http://localhost:3000", 
+        "http://localhost:3000",
         "http://mapsmodes-dev-frontend.s3-website.us-east-2.amazonaws.com"
     ]
     API_LOG_LEVEL: str = "INFO"
-    
+
     class Config:
         env_file = ".env"
 

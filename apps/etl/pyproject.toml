@@ -38,6 +38,12 @@ select = [
     "C4", # flake8-comprehensions
     "UP", # pyupgrade
 ]
+ignore = [
+    "E501",  # line too long (handled by black)
+    "W293",  # blank line contains whitespace
+    "W291",  # trailing whitespace
+    "F841",  # local variable assigned but never used (for dev/placeholder code)
+]
 
 [tool.black]
 target-version = ["py312"]

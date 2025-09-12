@@ -149,7 +149,7 @@ jobs:
       run: npm run build
 
     - name: Upload build artifacts
-      uses: actions/upload-artifact@v3
+      uses: actions/upload-artifact@v4
       with:
         name: web-build
         path: apps/web/dist/
@@ -213,7 +213,7 @@ jobs:
           -o ts-client/
 
     - name: Upload generated clients
-      uses: actions/upload-artifact@v3
+      uses: actions/upload-artifact@v4
       with:
         name: generated-clients
         path: packages/contracts/
