@@ -91,17 +91,17 @@ const Map: React.FC = () => {
         setError(null); 
       };
 
-      const onData = (_e: any) => {
+      const onData = () => {
         console.log('Data event fired');
         setDbg(d => ({ ...d, dataLoads: d.dataLoads + 1 }));
       };
-      const onDataLoading = (_e: any) => {
+      const onDataLoading = () => {
         console.log('Data loading event fired');
         setDbg(d => ({ ...d, dataLoading: d.dataLoading + 1 }));
       };
 
       // If there is a real problem (token/style/CSP), Mapbox will emit 'error'
-      const onError = (e: any) => {
+      const onError = (e: { error?: { message?: string } }) => {
         console.error('Map error:', e);
         setError(e?.error?.message || 'Map failed to load.');
       };
@@ -150,7 +150,7 @@ const Map: React.FC = () => {
 
     // Start initialization with a small delay
     setTimeout(initMap, 50);
-  }, []);  return (
+  }, [rendered]);  return (
     <div className="map-wrapper">
       {!rendered && !error && (
         <div className="map-loading">
