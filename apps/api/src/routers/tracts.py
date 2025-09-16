@@ -2,6 +2,7 @@
 Tract data endpoints.
 """
 
+from typing import Any
 
 from fastapi import APIRouter, Query
 from pydantic import BaseModel
@@ -22,7 +23,7 @@ async def get_tract_summary(
     city: str | None = Query(None, description="City name filter"),
     vintage: str | None = Query("2022", description="Data vintage year"),
     format: str = Query("geojson", description="Response format (geojson/topojson)"),
-):
+) -> dict[str, Any]:
     """
     Get tract summaries with walkability/bikeability metrics.
 

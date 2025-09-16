@@ -2,6 +2,7 @@
 Scatter plot data endpoints.
 """
 
+from typing import Any
 
 from fastapi import APIRouter, Query
 
@@ -13,7 +14,7 @@ async def get_scatter_data(
     city: str | None = Query(None, description="City name filter"),
     x_metric: str = Query(..., description="X-axis metric name"),
     y_metric: str = Query(..., description="Y-axis metric name"),
-):
+) -> dict[str, Any]:
     """
     Get scatter plot data for correlation analysis.
 
