@@ -38,14 +38,16 @@ class IndicesAggregator:
         # s3_key = f"acs/{year}/acs_tract_data_{year}.parquet"
 
         # Placeholder data
-        return pd.DataFrame({
-            "GEOID": [],
-            "total_population": [],
-            "median_income": [],
-            "commute_walk": [],
-            "commute_bike": [],
-            "commute_transit": []
-        })
+        return pd.DataFrame(
+            {
+                "GEOID": [],
+                "total_population": [],
+                "median_income": [],
+                "commute_walk": [],
+                "commute_bike": [],
+                "commute_transit": [],
+            }
+        )
 
     def load_osm_data(self, city: str) -> dict[str, dict[str, Any]]:
         """Load OSM data from S3."""
@@ -56,10 +58,7 @@ class IndicesAggregator:
         # pois_key = f"osm/{city}/pois.json"
 
         # Placeholder data
-        return {
-            "streets": {"features": []},
-            "pois": {"features": []}
-        }
+        return {"streets": {"features": []}, "pois": {"features": []}}
 
     def calculate_walkability_index(
         self, tract_data: pd.DataFrame, osm_data: dict[str, dict[str, Any]]
@@ -159,13 +158,15 @@ def lambda_handler(event, context):
 
         result = {
             "statusCode": 200,
-            "body": json.dumps({
-                "message": "Index aggregation complete",
-                "city": city,
-                "year": year,
-                "s3_key": s3_key,
-                "records_processed": len(results)
-            })
+            "body": json.dumps(
+                {
+                    "message": "Index aggregation complete",
+                    "city": city,
+                    "year": year,
+                    "s3_key": s3_key,
+                    "records_processed": len(results),
+                }
+            ),
         }
 
         logger.info(f"Index aggregation complete. Results uploaded to: {s3_key}")
@@ -175,10 +176,9 @@ def lambda_handler(event, context):
         logger.error(f"Index aggregation failed: {str(e)}")
         return {
             "statusCode": 500,
-            "body": json.dumps({
-                "error": "Index aggregation failed",
-                "message": str(e)
-            })
+            "body": json.dumps(
+                {"error": "Index aggregation failed", "message": str(e)}
+            ),
         }
 
 

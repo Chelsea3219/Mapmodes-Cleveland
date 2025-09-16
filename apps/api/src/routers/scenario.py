@@ -12,12 +12,14 @@ router = APIRouter()
 
 class BikelaneScenario(BaseModel):
     """Bike lane scenario input model."""
+
     type: str = "FeatureCollection"
     features: list[dict[str, Any]]
 
 
 class ScenarioResult(BaseModel):
     """Scenario analysis result model."""
+
     affected_tracts: list[str]
     index_changes: dict[str, float]
     bike_mode_changes: dict[str, float]
@@ -32,8 +34,4 @@ async def analyze_bikelane_scenario(scenario: BikelaneScenario) -> ScenarioResul
     predicted changes to walkability/bikeability indices.
     """
     # TODO: Implement scenario analysis logic
-    return ScenarioResult(
-        affected_tracts=[],
-        index_changes={},
-        bike_mode_changes={}
-    )
+    return ScenarioResult(affected_tracts=[], index_changes={}, bike_mode_changes={})

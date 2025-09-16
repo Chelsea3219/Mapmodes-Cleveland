@@ -40,17 +40,19 @@ class ACSIngestor:
         # - B19013 (Median Household Income)
 
         # Placeholder data structure
-        data = pd.DataFrame({
-            "GEOID": [],
-            "NAME": [],
-            "total_population": [],
-            "median_income": [],
-            "housing_units": [],
-            "commute_walk": [],
-            "commute_bike": [],
-            "commute_transit": [],
-            "commute_drive": []
-        })
+        data = pd.DataFrame(
+            {
+                "GEOID": [],
+                "NAME": [],
+                "total_population": [],
+                "median_income": [],
+                "housing_units": [],
+                "commute_walk": [],
+                "commute_bike": [],
+                "commute_transit": [],
+                "commute_drive": [],
+            }
+        )
 
         return data
 
@@ -97,12 +99,14 @@ def lambda_handler(event, context):
 
         result = {
             "statusCode": 200,
-            "body": json.dumps({
-                "message": "ACS ingestion complete",
-                "s3_key": s3_key,
-                "year": year,
-                "records_processed": len(acs_data)
-            })
+            "body": json.dumps(
+                {
+                    "message": "ACS ingestion complete",
+                    "s3_key": s3_key,
+                    "year": year,
+                    "records_processed": len(acs_data),
+                }
+            ),
         }
 
         logger.info(f"ACS ingestion complete. Data uploaded to: {s3_key}")
@@ -112,10 +116,7 @@ def lambda_handler(event, context):
         logger.error(f"ACS ingestion failed: {str(e)}")
         return {
             "statusCode": 500,
-            "body": json.dumps({
-                "error": "ACS ingestion failed",
-                "message": str(e)
-            })
+            "body": json.dumps({"error": "ACS ingestion failed", "message": str(e)}),
         }
 
 
