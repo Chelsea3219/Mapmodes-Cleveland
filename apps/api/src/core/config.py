@@ -26,7 +26,7 @@ class Settings(BaseSettings):
     CORS_ORIGINS: list[str] = [
         "http://localhost:5173",
         "http://localhost:3000",
-        "http://mapsmodes-dev-frontend.s3-website.us-east-2.amazonaws.com"
+        "http://mapsmodes-dev-frontend.s3-website.us-east-2.amazonaws.com",
     ]
     API_LOG_LEVEL: str = "INFO"
 

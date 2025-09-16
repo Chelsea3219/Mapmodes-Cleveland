@@ -2,6 +2,7 @@
 Scatter plot data endpoints.
 """
 
+from typing import Any
 
 from fastapi import APIRouter, Query
 
@@ -12,8 +13,8 @@ router = APIRouter()
 async def get_scatter_data(
     city: str | None = Query(None, description="City name filter"),
     x_metric: str = Query(..., description="X-axis metric name"),
-    y_metric: str = Query(..., description="Y-axis metric name")
-):
+    y_metric: str = Query(..., description="Y-axis metric name"),
+) -> dict[str, Any]:
     """
     Get scatter plot data for correlation analysis.
 
@@ -22,15 +23,11 @@ async def get_scatter_data(
     # TODO: Implement Athena query for scatter plot data
     return {
         "data": [],
-        "correlation": {
-            "r": 0.0,
-            "r_squared": 0.0,
-            "p_value": 0.0
-        },
+        "correlation": {"r": 0.0, "r_squared": 0.0, "p_value": 0.0},
         "metadata": {
             "city": city,
             "x_metric": x_metric,
             "y_metric": y_metric,
-            "count": 0
-        }
+            "count": 0,
+        },
     }

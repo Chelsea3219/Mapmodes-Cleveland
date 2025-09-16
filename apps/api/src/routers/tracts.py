@@ -2,6 +2,7 @@
 Tract data endpoints.
 """
 
+from typing import Any
 
 from fastapi import APIRouter, Query
 from pydantic import BaseModel
@@ -11,6 +12,7 @@ router = APIRouter()
 
 class TractSummaryParams(BaseModel):
     """Parameters for tract summary endpoint."""
+
     city: str | None = None
     vintage: str | None = "2022"
     format: str = "geojson"
@@ -20,8 +22,8 @@ class TractSummaryParams(BaseModel):
 async def get_tract_summary(
     city: str | None = Query(None, description="City name filter"),
     vintage: str | None = Query("2022", description="Data vintage year"),
-    format: str = Query("geojson", description="Response format (geojson/topojson)")
-):
+    format: str = Query("geojson", description="Response format (geojson/topojson)"),
+) -> dict[str, Any]:
     """
     Get tract summaries with walkability/bikeability metrics.
 
@@ -31,10 +33,5 @@ async def get_tract_summary(
     return {
         "type": "FeatureCollection",
         "features": [],
-        "metadata": {
-            "city": city,
-            "vintage": vintage,
-            "format": format,
-            "count": 0
-        }
+        "metadata": {"city": city, "vintage": vintage, "format": format, "count": 0},
     }

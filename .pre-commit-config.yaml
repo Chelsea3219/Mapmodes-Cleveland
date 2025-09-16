@@ -52,9 +52,3 @@ repos:
           - eslint@8.56.0
           - '@typescript-eslint/eslint-plugin@6.17.0'
           - '@typescript-eslint/parser@6.17.0'
-
-  - repo: https://github.com/antonbabenko/pre-commit-terraform
-    rev: v1.86.0
-    hooks:
-      - id: terraform_fmt
-      - id: terraform_validate

@@ -89,15 +89,17 @@ def lambda_handler(event, context):
 
         result = {
             "statusCode": 200,
-            "body": json.dumps({
-                "message": "OSM extraction complete",
-                "city": city,
-                "network_type": network_type,
-                "streets_records": len(streets.get("features", [])),
-                "pois_records": len(pois.get("features", [])),
-                "streets_uploaded": streets_uploaded,
-                "pois_uploaded": pois_uploaded
-            })
+            "body": json.dumps(
+                {
+                    "message": "OSM extraction complete",
+                    "city": city,
+                    "network_type": network_type,
+                    "streets_records": len(streets.get("features", [])),
+                    "pois_records": len(pois.get("features", [])),
+                    "streets_uploaded": streets_uploaded,
+                    "pois_uploaded": pois_uploaded,
+                }
+            ),
         }
 
         logger.info("OSM extraction complete")
@@ -107,10 +109,7 @@ def lambda_handler(event, context):
         logger.error(f"OSM extraction failed: {str(e)}")
         return {
             "statusCode": 500,
-            "body": json.dumps({
-                "error": "OSM extraction failed",
-                "message": str(e)
-            })
+            "body": json.dumps({"error": "OSM extraction failed", "message": str(e)}),
         }
 
 
@@ -139,5 +138,7 @@ def main():
         extractor.upload_to_s3(pois, f"osm/{args.city}/pois.json")
 
     logger.info("OSM extraction complete")
+
+
 if __name__ == "__main__":
     main()

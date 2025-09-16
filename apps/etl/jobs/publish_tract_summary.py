@@ -28,9 +28,7 @@ class TractSummaryPublisher:
         self.s3_curated_bucket = os.getenv(
             "S3_CURATED_BUCKET", "mapsmodes-curated-data"
         )
-        self.s3_topo_bucket = os.getenv(
-            "S3_TOPO_BUCKET", "mapsmodes-topology-tiles"
-        )
+        self.s3_topo_bucket = os.getenv("S3_TOPO_BUCKET", "mapsmodes-topology-tiles")
         self.s3_client = boto3.client("s3")
 
     def load_tract_indices(self, city: str, year: int = 2022) -> pd.DataFrame:
@@ -41,16 +39,18 @@ class TractSummaryPublisher:
         # s3_key = f"indices/{city.lower()}/{year}/tract_indices_{year}.parquet"
 
         # Placeholder data
-        return pd.DataFrame({
-            "GEOID": [],
-            "city": [],
-            "vintage": [],
-            "walk_score": [],
-            "bike_score": [],
-            "transit_score": [],
-            "total_population": [],
-            "median_income": []
-        })
+        return pd.DataFrame(
+            {
+                "GEOID": [],
+                "city": [],
+                "vintage": [],
+                "walk_score": [],
+                "bike_score": [],
+                "transit_score": [],
+                "total_population": [],
+                "median_income": [],
+            }
+        )
 
     def load_tract_geometries(self, city: str) -> gpd.GeoDataFrame:
         """Load tract boundary geometries."""
@@ -60,13 +60,11 @@ class TractSummaryPublisher:
         # This would typically come from the raw data bucket
 
         # Placeholder geometry data
-        return gpd.GeoDataFrame({
-            "GEOID": [],
-            "NAME": [],
-            "geometry": []
-        })
+        return gpd.GeoDataFrame({"GEOID": [], "NAME": [], "geometry": []})
 
-    def create_geojson_summary(self, indices: pd.DataFrame, geometries: gpd.GeoDataFrame) -> dict[str, Any]:
+    def create_geojson_summary(
+        self, indices: pd.DataFrame, geometries: gpd.GeoDataFrame
+    ) -> dict[str, Any]:
         """Create GeoJSON summary for API consumption."""
         logger.info("Creating GeoJSON summary")
 
@@ -79,9 +77,9 @@ class TractSummaryPublisher:
             "metadata": {
                 "count": len(indices),
                 "city": indices["city"].iloc[0] if not indices.empty else None,
-                "vintage": indices["vintage"].iloc[0] if not indices.empty else None
+                "vintage": indices["vintage"].iloc[0] if not indices.empty else None,
             },
-            "features": []
+            "features": [],
         }
 
         return geojson
@@ -96,18 +94,15 @@ class TractSummaryPublisher:
 
         topojson = {
             "type": "Topology",
-            "objects": {
-                "tracts": {
-                    "type": "GeometryCollection",
-                    "geometries": []
-                }
-            },
-            "arcs": []
+            "objects": {"tracts": {"type": "GeometryCollection", "geometries": []}},
+            "arcs": [],
         }
 
         return topojson
 
-    def publish_summaries(self, city: str = "Cleveland", year: int = 2022) -> dict[str, str]:
+    def publish_summaries(
+        self, city: str = "Cleveland", year: int = 2022
+    ) -> dict[str, str]:
         """Main publication process."""
         # Load data
         indices = self.load_tract_indices(city, year)
@@ -151,12 +146,14 @@ def lambda_handler(event, context):
 
         result = {
             "statusCode": 200,
-            "body": json.dumps({
-                "message": "Tract summary publication complete",
-                "city": city,
-                "year": year,
-                "s3_keys": s3_keys
-            })
+            "body": json.dumps(
+                {
+                    "message": "Tract summary publication complete",
+                    "city": city,
+                    "year": year,
+                    "s3_keys": s3_keys,
+                }
+            ),
         }
 
         logger.info(f"Publication complete. Files uploaded: {s3_keys}")
@@ -166,10 +163,9 @@ def lambda_handler(event, context):
         logger.error(f"Tract summary publication failed: {str(e)}")
         return {
             "statusCode": 500,
-            "body": json.dumps({
-                "error": "Tract summary publication failed",
-                "message": str(e)
-            })
+            "body": json.dumps(
+                {"error": "Tract summary publication failed", "message": str(e)}
+            ),
         }
 
 
