@@ -1,0 +1,174 @@
+import React, { useEffect, useRef, useState } from 'react';
+import mapboxgl from 'mapbox-gl';
+import 'mapbox-gl/dist/mapbox-gl.css';
+import './Map.css';
+
+mapboxgl.accessToken = import.meta.env.VITE_MAPBOX_ACCESS_TOKEN || '';
+
+const Map: React.FC = () => {
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const mapRef = useRef<mapboxgl.Map | null>(null);
+  const initedRef = useRef(false);
+
+  const [rendered, setRendered] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const [dbg, setDbg] = useState({ styleLoads: 0, dataLoads: 0, dataLoading: 0 });
+
+  useEffect(() => {
+    console.log('Map useEffect called, initedRef.current:', initedRef.current);
+    if (initedRef.current) return;
+    initedRef.current = true;
+
+    // Wait a bit for the DOM to be ready
+    const initMap = () => {
+      const container = document.querySelector('.map-container');
+      console.log('Direct DOM query container:', container);
+      
+      if (!container) {
+        console.error('Container not found via DOM query');
+        setTimeout(initMap, 100); // Retry
+        return;
+      }
+
+      // Remove any borders and ensure full width/height
+      (container as HTMLElement).style.border = 'none';
+      (container as HTMLElement).style.background = 'transparent';
+      (container as HTMLElement).style.width = '100%';
+      (container as HTMLElement).style.height = '100%';
+
+      console.log('Checking Mapbox GL JS support...');
+      if (!mapboxgl.supported({ failIfMajorPerformanceCaveat: false })) {
+        console.error('WebGL not supported');
+        setError('WebGL not supported in this browser/GPU.');
+        return;
+      }
+
+      console.log('Creating Mapbox map...');
+      let map: mapboxgl.Map;
+      try {
+        map = new mapboxgl.Map({
+          container: container as HTMLElement,
+          style: 'mapbox://styles/mapbox/streets-v12',
+          center: [-81.609, 41.501], // Cleveland, OH [lng, lat]
+          zoom: 13.5, // Approximately 1000ft altitude
+          attributionControl: true,
+        });
+        mapRef.current = map;
+        console.log('Map created:', map);
+
+        // Add a small delay to check if canvas is added to DOM
+        setTimeout(() => {
+          const canvas = container.querySelector('canvas');
+          console.log('Canvas element found:', canvas);
+          if (canvas) {
+            console.log('Canvas dimensions:', canvas.width, 'x', canvas.height);
+          }
+          // Force resize after canvas is created
+          map.resize();
+          console.log('Map resized');
+        }, 100);
+      } catch (error) {
+        console.error('Error creating map:', error);
+        setError(`Failed to create map: ${error}`);
+        return;
+      }
+
+      // Controls
+      map.addControl(new mapboxgl.NavigationControl(), 'top-right');
+      map.addControl(new mapboxgl.ScaleControl({ unit: 'imperial' }));
+
+      const onStyleLoad = () => {
+        console.log('Style loaded!');
+        setDbg(d => ({ ...d, styleLoads: d.styleLoads + 1 }));
+        // Map may initialize in a hidden container; nudge layout multiple times
+        map.resize();
+        requestAnimationFrame(() => {
+          map.resize();
+          setTimeout(() => map.resize(), 100); 
+        });
+        setRendered(true);
+        setError(null); 
+      };
+
+      const onData = (_e: any) => {
+        console.log('Data event fired');
+        setDbg(d => ({ ...d, dataLoads: d.dataLoads + 1 }));
+      };
+      const onDataLoading = (_e: any) => {
+        console.log('Data loading event fired');
+        setDbg(d => ({ ...d, dataLoading: d.dataLoading + 1 }));
+      };
+
+      // If there is a real problem (token/style/CSP), Mapbox will emit 'error'
+      const onError = (e: any) => {
+        console.error('Map error:', e);
+        setError(e?.error?.message || 'Map failed to load.');
+      };
+
+      map.on('style.load', onStyleLoad);
+      map.on('data', onData);
+      map.on('dataloading', onDataLoading);
+      map.on('error', onError);
+
+      console.log('Event listeners added to map');
+
+      // Also try to trigger a render after a short delay to see if map is there
+      setTimeout(() => {
+        console.log('Forcing render check after 2 seconds');
+        if (!rendered) {
+          console.log('Map still not rendered, checking map state...');
+          console.log('Map loaded:', map.loaded());
+          console.log('Map style loaded:', map.isStyleLoaded());
+          if (map.loaded() && map.isStyleLoaded()) {
+            setRendered(true); // Force render since map is actually loaded
+            setError(null);
+          }
+        }
+      }, 2000);
+
+      const fallback = setTimeout(() => {
+        if (!rendered) {
+          setRendered(true);
+          setError(
+            'Style took too long to finish. Check network (ad-block, firewall, CSP) for *.mapbox.com.'
+          );
+        }
+      }, 8000);
+
+      // Cleanup
+      return () => {
+        clearTimeout(fallback);
+        map.off('style.load', onStyleLoad);
+        map.off('data', onData);
+        map.off('dataloading', onDataLoading);
+        map.off('error', onError);
+        map.remove();
+        mapRef.current = null;
+      };
+    };
+
+    // Start initialization with a small delay
+    setTimeout(initMap, 50);
+  }, []);  return (
+    <div className="map-wrapper">
+      {!rendered && !error && (
+        <div className="map-loading">
+          <h3>Loading map…</h3>
+          <p>Fetching style & tiles from Mapbox</p>
+        </div>
+      )}
+
+      <div ref={containerRef} className="map-container" />
+
+      {rendered && !error && (
+        <div className="map-info">
+          <div><strong>Status:</strong> style loaded</div>
+          <div>data: {dbg.dataLoads} · dataloading: {dbg.dataLoading}</div>
+        </div>
+      )}
+    </div>
+  );
+};
+
+export default Map;
