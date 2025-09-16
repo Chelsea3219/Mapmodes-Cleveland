@@ -32,12 +32,6 @@
 - Use **strict TypeScript** mode
 - Follow **React** best practices
 
-### Terraform (Infrastructure)
-- Use `terraform fmt` for formatting
-- Validate with `terraform validate`
-- Use descriptive resource names
-- Add comments for complex configurations
-
 ## Project Structure Rules
 
 ### API (`apps/api/`)
@@ -101,9 +95,6 @@ curl -sSL https://install.python-poetry.org | python3 -
 # Install Node.js and npm
 # Use nvm or download from nodejs.org
 
-# Install Terraform
-# Use tfenv or download from terraform.io
-
 # Install pre-commit
 pip install pre-commit
 ```
@@ -140,7 +131,7 @@ Fill in required values (see .env.example comments).
 ### Development Environment
 - **Frontend**: Auto-deployed on PR merge to main
 - **API**: Manual deployment via `make deploy-api`
-- **Infrastructure**: Manual via `terraform apply`
+- **Infrastructure**: Manual via AWS console
 
 ### Production Environment
 - **Tagged releases** trigger production deployment
@@ -161,12 +152,10 @@ Automatically run on every commit:
 - Code formatting (Black, Prettier)
 - Linting (Ruff, ESLint)
 - Type checking (mypy, tsc)
-- Terraform validation
 
 ### CI/CD Checks
 Run on every PR:
 - All tests pass
 - Code coverage meets threshold  
 - No linting errors
-- Terraform validates
 - OpenAPI spec is valid

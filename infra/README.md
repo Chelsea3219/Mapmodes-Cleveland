@@ -98,18 +98,6 @@ make sam-build
 
 ## Deployment
 
-### Infrastructure
-```bash
-# Plan changes
-make plan
-
-# Apply changes
-terraform apply
-
-# Format and validate
-make infra-fmt
-```
-
 ### Applications
 ```bash
 # Deploy API

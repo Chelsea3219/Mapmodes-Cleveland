@@ -79,3 +79,8 @@ samconfig.toml.bak
 # Temporary files
 tmp/
 temp/
+
+# Generated OpenAPI clients
+packages/contracts/ts-client/
+packages/contracts/py-client/
+packages/contracts/openapitools.json

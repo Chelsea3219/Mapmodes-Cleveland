@@ -303,6 +303,12 @@ components:
           enum: [Polygon, MultiPolygon]
         coordinates:
           type: array
+          items:
+            type: array
+            items:
+              type: array
+              items:
+                type: number
 
     LineStringGeometry:
       type: object
