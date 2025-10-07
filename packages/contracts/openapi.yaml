@@ -28,6 +28,103 @@ paths:
               schema:
                 $ref: '#/components/schemas/HealthResponse'
 
+  /scores/location:
+    get:
+      tags:
+        - Scores
+      summary: Get location scores
+      description: Get walk/bike/transit scores for a specific coordinate
+      parameters:
+        - name: lat
+          in: query
+          required: true
+          schema:
+            type: number
+            format: float
+          description: Latitude coordinate
+          example: 41.5032
+        - name: lng
+          in: query
+          required: true
+          schema:
+            type: number
+            format: float
+          description: Longitude coordinate
+          example: -81.6087
+        - name: focus
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 5
+            default: 3
+          description: Focus region size (1=tight 250m, 5=wide 2000m)
+        - name: metrics
+          in: query
+          required: false
+          schema:
+            type: string
+          description: Comma-separated metrics (walk,bike,transit)
+      responses:
+        '200':
+          description: Location scores with metadata
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LocationScores'
+
+  /heatmap/walk-scores:
+    get:
+      tags:
+        - Heatmap
+      summary: Get walk score heatmap
+      description: Get walk score data for visualization in a bounding box
+      parameters:
+        - name: min_lng
+          in: query
+          required: true
+          schema:
+            type: number
+            format: float
+          description: Minimum longitude
+        - name: min_lat
+          in: query
+          required: true
+          schema:
+            type: number
+            format: float
+          description: Minimum latitude
+        - name: max_lng
+          in: query
+          required: true
+          schema:
+            type: number
+            format: float
+          description: Maximum longitude
+        - name: max_lat
+          in: query
+          required: true
+          schema:
+            type: number
+            format: float
+          description: Maximum latitude
+        - name: format
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [geojson, points]
+            default: geojson
+          description: Response format
+      responses:
+        '200':
+          description: GeoJSON FeatureCollection with walk score data
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WalkScoreHeatmap'
+
   /tracts/summary:
     get:
       tags:
@@ -321,6 +418,143 @@ components:
           items:
             type: array
             items:
+              type: number
+
+    LocationScores:
+      type: object
+      properties:
+        location:
+          type: object
+          properties:
+            lat:
+              type: number
+            lng:
+              type: number
+            focus_level:
+              type: integer
+            radius_meters:
+              type: number
+            nearest_data_point:
+              type: object
+            distance_to_data_point_meters:
+              type: number
+        scores:
+          type: object
+          properties:
+            walk_score:
+              type: number
+              description: Walk score (0-500+, higher is more walkable)
+            bike_score:
+              type: number
+            transit_score:
+              type: number
+        metadata:
+          type: object
+          properties:
+            city:
+              type: string
+            data_vintage:
+              type: string
+            confidence:
+              type: number
+            data_source:
+              type: string
+            message:
+              type: string
+        contributing_factors:
+          type: object
+          properties:
+            walk_score_factors:
+              type: object
+            bike_score_factors:
+              type: object
+
+    WalkScoreHeatmap:
+      type: object
+      properties:
+        type:
+          type: string
+          enum: [FeatureCollection]
+        bbox:
+          type: array
+          items:
+            type: number
+        metadata:
+          type: object
+          properties:
+            data_type:
+              type: string
+            features_count:
+              type: integer
+            city:
+              type: string
+            score_range:
+              type: object
+        features:
+          type: array
+          items:
+            oneOf:
+              - $ref: '#/components/schemas/WalkScoreLineFeature'
+              - $ref: '#/components/schemas/WalkScorePointFeature'
+
+    WalkScoreLineFeature:
+      type: object
+      properties:
+        type:
+          type: string
+          enum: [Feature]
+        geometry:
+          type: object
+          properties:
+            type:
+              type: string
+              enum: [LineString]
+            coordinates:
+              type: array
+              items:
+                type: array
+                items:
+                  type: number
+        properties:
+          type: object
+          properties:
+            street_name:
+              type: string
+            walk_score:
+              type: number
+            distance_m:
+              type: number
+            start_id:
+              type: integer
+            end_id:
+              type: integer
+            intensity:
+              type: number
+
+    WalkScorePointFeature:
+      type: object
+      properties:
+        type:
+          type: string
+          enum: [Feature]
+        geometry:
+          type: object
+          properties:
+            type:
+              type: string
+              enum: [Point]
+            coordinates:
+              type: array
+              items:
+                type: number
+        properties:
+          type: object
+          properties:
+            id:
+              type: integer
+            walk_score:
+              type: number
+            intensity:
               type: number
 
     ErrorResponse:
