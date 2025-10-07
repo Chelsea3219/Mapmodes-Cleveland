@@ -1,8 +1,29 @@
+.App {
+  min-height: 100vh;
+  background: #ffffff;
+  display: flex;
+  flex-direction: column;
+}
+
+.main-content {
+  position: absolute;
+  top: 50px; 
+  left: 0;
+  width: 100vw;
+  height: calc(100vh - 50px);
+  overflow: hidden;
+}
+
+.map-section {
+  width: 100%;
+  height: 100%;
+}
+
 #root {
-  max-width: 1280px;
-  margin: 0 auto;
-  padding: 2rem;
-  text-align: center;
+  margin: 0;
+  padding: 0;
+  height: 100vh;
+  overflow: hidden;
 }
 
 .logo {

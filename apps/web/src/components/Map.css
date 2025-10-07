@@ -1,0 +1,129 @@
+.map-wrapper {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+
+.map-container {
+  width: 100%;
+  height: 100%;
+}
+
+.map-error {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  background: #f8fafc;
+  border: 2px dashed #e2e8f0;
+  border-radius: 8px;
+  padding: 2rem;
+  text-align: center;
+  font-family: 'Roboto', system-ui, -apple-system, sans-serif;
+}
+
+.map-error h3 {
+  color: #ef4444;
+  margin: 0 0 1rem 0;
+  font-size: 1.25rem;
+}
+
+.map-error p {
+  color: #6b7280;
+  margin: 0.5rem 0;
+  font-size: 0.875rem;
+}
+
+.map-error button {
+  background: #3b82f6;
+  color: white;
+  border: none;
+  padding: 0.5rem 1rem;
+  border-radius: 6px;
+  font-size: 0.875rem;
+  cursor: pointer;
+  margin-top: 1rem;
+}
+
+.map-error button:hover {
+  background: #2563eb;
+}
+
+.map-loading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  background: #f8fafc;
+  font-family: 'Roboto', system-ui, -apple-system, sans-serif;
+}
+
+.map-loading h3 {
+  color: #374151;
+  margin: 0 0 0.5rem 0;
+  font-size: 1.25rem;
+}
+
+.map-loading p {
+  color: #6b7280;
+  margin: 0;
+  font-size: 0.875rem;
+}
+
+.map-info {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  z-index: 100;
+  background: rgba(255, 255, 255, 0.9);
+  padding: 8px 12px;
+  border-radius: 6px;
+  font-family: 'Roboto', system-ui, -apple-system, sans-serif;
+  font-size: 0.75rem;
+  color: #374151;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+}
+
+.map-coordinates {
+  font-weight: 500;
+}
+
+/* Mapbox GL styles */
+.mapboxgl-popup-content {
+  font-family: 'Roboto', system-ui, -apple-system, sans-serif !important;
+}
+
+.mapboxgl-popup-content h3 {
+  margin: 0 0 8px 0;
+  font-size: 1rem;
+  font-weight: 600;
+  color: #1f2937;
+}
+
+.mapboxgl-popup-content p {
+  margin: 0;
+  font-size: 0.875rem;
+  color: #6b7280;
+}
+
+/* Custom control styles */
+.mapboxgl-ctrl-group {
+  border-radius: 6px !important;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1) !important;
+}
+
+.mapboxgl-ctrl-group button {
+  border-radius: 0 !important;
+}
+
+.mapboxgl-ctrl-group button:first-child {
+  border-top-left-radius: 6px !important;
+  border-top-right-radius: 6px !important;
+}
+
+.mapboxgl-ctrl-group button:last-child {
+  border-bottom-left-radius: 6px !important;
+  border-bottom-right-radius: 6px !important;
+}
