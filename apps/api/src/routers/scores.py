@@ -40,9 +40,8 @@ async def get_location_scores(
     lat: float = Query(..., description="Latitude coordinate"),
     lng: float = Query(..., description="Longitude coordinate"),
     focus: int = Query(3, ge=1, le=5, description="Focus region size (1-5)"),
-    metrics: str | None = Query(
-        None, description="Comma-separated metrics: walk,bike,transit"
-    ),
+    metrics: str
+    | None = Query(None, description="Comma-separated metrics: walk,bike,transit"),
 ) -> LocationScores:
     """
     Get walk/bike/transit scores for a specific location.
@@ -55,9 +54,7 @@ async def get_location_scores(
     radius = radius_mapping.get(focus, 1000)
 
     # Parse requested metrics
-    requested_metrics = (
-        metrics.split(",") if metrics else ["walk", "bike", "transit"]
-    )
+    requested_metrics = metrics.split(",") if metrics else ["walk", "bike", "transit"]
 
     # Get walk score from the data science team's calculations
     walk_score_result = walk_score_service.get_score_by_coordinates(

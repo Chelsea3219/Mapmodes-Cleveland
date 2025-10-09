@@ -21,9 +21,9 @@ async def get_walk_score_heatmap(
     max_lat: float = Query(..., description="Maximum latitude (bbox)"),
     format: str = Query("geojson", description="Response format (geojson/points)"),
     geometry_type: str = Query(
-        "simple", 
+        "simple",
         regex="^(simple|full)$",
-        description="Geometry type: 'simple' (2-point lines, fast) or 'full' (OSM curves, accurate)"
+        description="Geometry type: 'simple' (2-point lines, fast) or 'full' (OSM curves, accurate)",
     ),
 ) -> dict[str, Any]:
     """
@@ -32,21 +32,21 @@ async def get_walk_score_heatmap(
     Returns either:
     - GeoJSON LineString features (street segments with walk scores)
     - Point features (individual walk score locations)
-    
+
     Geometry types:
     - 'simple': Fast 2-point LineStrings (good for zoom < 14)
     - 'full': Full OSM geometries via Overpass API (perfect alignment, slower)
     """
     if format == "geojson":
         # Return street segments as LineString features
-        use_full_geometry = (geometry_type == "full")
-        
+        use_full_geometry = geometry_type == "full"
+
         features = walk_score_service.get_street_segments_in_bbox(
-            min_lng=min_lng, 
-            min_lat=min_lat, 
-            max_lng=max_lng, 
+            min_lng=min_lng,
+            min_lat=min_lat,
+            max_lng=max_lng,
             max_lat=max_lat,
-            use_full_geometry=use_full_geometry
+            use_full_geometry=use_full_geometry,
         )
 
         score_range = {"min": 0, "max": 0}

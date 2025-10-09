@@ -58,7 +58,7 @@ async def get_docs(request: Request):
     else:
         # Local development
         openapi_url = f"http://{host}/openapi.json"
-    
+
     html_content = f"""
     <!DOCTYPE html>
     <html>
