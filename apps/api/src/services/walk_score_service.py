@@ -6,12 +6,12 @@ to ensure perfect alignment with Mapbox's base map streets.
 """
 
 import logging
-from typing import Any, Optional
-import requests
+from typing import Any
 
 import boto3
 import numpy as np
 import pandas as pd
+import requests
 from botocore.exceptions import ClientError
 
 logger = logging.getLogger(__name__)
@@ -24,8 +24,8 @@ class WalkScoreService:
         """Initialize the walk score service."""
         self.s3_bucket = s3_bucket
         self.s3_client = boto3.client("s3")
-        self._walk_scores_df: Optional[pd.DataFrame] = None
-        self._street_segments_df: Optional[pd.DataFrame] = None
+        self._walk_scores_df: pd.DataFrame | None = None
+        self._street_segments_df: pd.DataFrame | None = None
 
     def _load_walk_scores(self) -> pd.DataFrame:
         """Load walk scores from S3 or local cache."""

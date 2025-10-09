@@ -2,7 +2,7 @@
 Location-based scoring endpoints.
 """
 
-from typing import Any, Optional
+from typing import Any
 
 from fastapi import APIRouter, Query
 from pydantic import BaseModel
@@ -30,7 +30,7 @@ class LocationRequest(BaseModel):
     lat: float
     lng: float
     focus: int = Query(ge=1, le=5, description="Focus region size (1=tight, 5=wide)")
-    metrics: Optional[str] = Query(
+    metrics: str | None = Query(
         None, description="Comma-separated metrics: walk,bike,transit"
     )
 
@@ -40,7 +40,7 @@ async def get_location_scores(
     lat: float = Query(..., description="Latitude coordinate"),
     lng: float = Query(..., description="Longitude coordinate"),
     focus: int = Query(3, ge=1, le=5, description="Focus region size (1-5)"),
-    metrics: Optional[str] = Query(
+    metrics: str | None = Query(
         None, description="Comma-separated metrics: walk,bike,transit"
     ),
 ) -> LocationScores:

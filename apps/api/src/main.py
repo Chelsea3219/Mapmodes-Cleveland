@@ -7,10 +7,9 @@ Deployed on AWS Lambda via Mangum ASGI adapter.
 
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse, HTMLResponse
+from fastapi.responses import HTMLResponse, JSONResponse
 from mangum import Mangum
 
-from src.core.config import settings
 from src.routers import health, heatmap, scatter, scenario, scores, tracts
 
 # Create FastAPI application
