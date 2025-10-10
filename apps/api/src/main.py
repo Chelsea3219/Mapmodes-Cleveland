@@ -41,14 +41,14 @@ app.include_router(scenario.router, prefix="/scenario", tags=["scenario"])
 
 # Custom OpenAPI endpoint to ensure CORS headers are included
 @app.get("/openapi.json", include_in_schema=False)
-async def get_openapi():
+async def get_openapi() -> JSONResponse:
     """Custom OpenAPI endpoint with CORS headers."""
     return JSONResponse(content=app.openapi())
 
 
 # Custom Swagger UI docs endpoint with correct OpenAPI URL
 @app.get("/docs", include_in_schema=False)
-async def get_docs(request: Request):
+async def get_docs(request: Request) -> HTMLResponse:
     """Custom Swagger UI docs with correct OpenAPI URL."""
     # For API Gateway, construct the full URL including the /dev stage
     host = request.headers.get("host", "localhost:8000")

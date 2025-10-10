@@ -120,7 +120,8 @@ class WalkScoreService:
             return []
 
         # Create lookup for node data
-        node_data = df.set_index("id")[["lon", "lat", "score"]].to_dict("index")
+        node_data_raw = df.set_index("id")[["lon", "lat", "score"]].to_dict("index")
+        node_data: dict[str, Any] = {str(k): v for k, v in node_data_raw.items()}
 
         if use_full_geometry:
             # Get unique OSM way IDs from the segments
@@ -134,7 +135,7 @@ class WalkScoreService:
             return self._get_simple_segments(segments_df, node_data)
 
     def _get_simple_segments(
-        self, segments_df: pd.DataFrame, node_data: dict
+        self, segments_df: pd.DataFrame, node_data: dict[str, Any]
     ) -> list[dict[str, Any]]:
         """Create simple 2-point LineStrings (fast but not perfectly aligned)."""
         features = []
@@ -180,7 +181,7 @@ class WalkScoreService:
     def _get_segments_with_overpass(
         self,
         segments_df: pd.DataFrame,
-        node_data: dict,
+        node_data: dict[str, Any],
         min_lat: float,
         min_lng: float,
         max_lat: float,
@@ -281,8 +282,16 @@ class WalkScoreService:
                 }
             )
 
+        # Count features with full overpass geometry
+        overpass_count = 0
+        for f in features:
+            props = f.get("properties", {})  # type: ignore
+            source = props.get("source", "")  # type: ignore
+            if "overpass" in str(source):
+                overpass_count += 1
+
         logger.info(
-            f"Returned {len(features)} segments ({sum(1 for f in features if 'overpass' in f['properties']['source'])} with full geometry)"
+            f"Returned {len(features)} segments ({overpass_count} with full geometry)"
         )
         return features
 
@@ -329,14 +338,14 @@ class WalkScoreService:
             return []
 
     def _build_way_lookup(
-        self, ways_data: list[dict], segments_df: pd.DataFrame
-    ) -> dict[tuple[int, int], dict]:
+        self, ways_data: list[dict[str, Any]], segments_df: pd.DataFrame
+    ) -> dict[tuple[int, int], dict[str, Any]]:
         """
         Build lookup from (node_start, node_end) -> way geometry.
 
         For each way, check if it contains any of our segment endpoints.
         """
-        lookup = {}
+        lookup: dict[tuple[int, int], dict[str, Any]] = {}
 
         for way in ways_data:
             way_nodes = way.get("nodes", [])
@@ -374,10 +383,96 @@ class WalkScoreService:
         logger.info(f"Mapped {len(lookup)} segments to full OSM geometries")
         return lookup
 
+    def get_scores_in_bbox(
+        self, min_lng: float, min_lat: float, max_lng: float, max_lat: float
+    ) -> list[dict[str, Any]]:
+        """Get individual walk score points within a bounding box."""
+        df = self._load_walk_scores()
+
+        if df.empty:
+            return []
+
+        # Filter to bbox
+        mask = (
+            (df["lat"] >= min_lat)
+            & (df["lat"] <= max_lat)
+            & (df["lon"] >= min_lng)
+            & (df["lon"] <= max_lng)
+        )
+
+        points = df[mask].to_dict("records")
+        return [
+            {
+                "id": int(p["id"]),
+                "lon": float(p["lon"]),
+                "lat": float(p["lat"]),
+                "score": float(p["score"]),
+            }
+            for p in points
+        ]
+
+    def get_score_by_coordinates(
+        self, lat: float, lng: float, radius_meters: float = 1000
+    ) -> dict[str, Any]:
+        """
+        Get walk score for a specific coordinate by finding the nearest data point.
+
+        Args:
+            lat: Latitude
+            lng: Longitude
+            radius_meters: Search radius in meters
+
+        Returns:
+            Dictionary with score, nearest point info, and distance
+        """
+        df = self._load_walk_scores()
+
+        if df.empty:
+            return {
+                "score": None,
+                "message": "No walk score data available",
+                "nearest_point": None,
+                "distance_meters": None,
+            }
+
+        # Calculate distances to all points
+        distances = self._haversine_distance(lat, lng, df["lat"], df["lon"])
+
+        # Find nearest point
+        min_idx_raw = distances.idxmin()
+        if not isinstance(min_idx_raw, int):
+            min_idx_raw = int(min_idx_raw)
+        min_idx: int = min_idx_raw
+        min_distance = float(distances.iloc[min_idx])
+
+        if min_distance > radius_meters:
+            return {
+                "score": None,
+                "message": f"No data within {radius_meters}m. Nearest point is {min_distance:.0f}m away",
+                "nearest_point": {
+                    "id": int(df.iloc[min_idx]["id"]),
+                    "lat": float(df.iloc[min_idx]["lat"]),
+                    "lon": float(df.iloc[min_idx]["lon"]),
+                },
+                "distance_meters": float(min_distance),
+            }
+
+        nearest_point = df.iloc[min_idx]
+        return {
+            "score": float(nearest_point["score"]),
+            "message": "Success",
+            "nearest_point": {
+                "id": int(nearest_point["id"]),
+                "lat": float(nearest_point["lat"]),
+                "lon": float(nearest_point["lon"]),
+            },
+            "distance_meters": float(min_distance),
+        }
+
     @staticmethod
     def _haversine_distance(
-        lat1: float, lon1: float, lat2: pd.Series, lon2: pd.Series
-    ) -> pd.Series:
+        lat1: float, lon1: float, lat2: pd.Series, lon2: pd.Series  # type: ignore
+    ) -> pd.Series:  # type: ignore
         """Calculate Haversine distance in meters."""
         R = 6371000
         lat1_rad = np.radians(lat1)
@@ -393,6 +488,6 @@ class WalkScoreService:
             + np.cos(lat1_rad) * np.cos(lat2_rad) * np.sin(dlon / 2) ** 2
         )
         c = 2 * np.arcsin(np.sqrt(a))
-        distance = R * c
+        distance: pd.Series = R * c  # type: ignore
 
         return distance

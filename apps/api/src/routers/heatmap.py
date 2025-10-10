@@ -4,8 +4,9 @@ Heatmap data endpoints for walk score visualization.
 
 from typing import Any
 
-from apps.api.src.services.walk_score_service import WalkScoreService
 from fastapi import APIRouter, Query
+
+from src.services.walk_score_service import WalkScoreService
 
 router = APIRouter()
 
