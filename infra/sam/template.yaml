@@ -44,6 +44,8 @@ Resources:
       FunctionName: !Sub "${ProjectName}-${Environment}-api"
       CodeUri: ../../apps/api/
       Handler: src.main.lambda_handler
+      Timeout: 60  # Increased for walk score data processing
+      MemorySize: 1024  # Increased for pandas operations on large CSVs
       Events:
         ApiGateway:
           Type: Api
@@ -203,6 +205,13 @@ Resources:
         info:
           title: !Sub "${ProjectName}-api"
         paths:
+          /:
+            x-amazon-apigateway-any-method:
+              x-amazon-apigateway-integration:
+                uri: !Sub "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${MapsModesFastAPI.Arn}/invocations"
+                passthroughBehavior: "when_no_match"
+                httpMethod: "POST"
+                type: "aws_proxy"
           /{proxy+}:
             x-amazon-apigateway-any-method:
               x-amazon-apigateway-integration:
