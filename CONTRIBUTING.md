@@ -20,7 +20,7 @@
 
 ### Python (API & ETL)
 - Use **Black** for formatting
-- Use **Ruff** for linting  
+- Use **Ruff** for linting
 - Use **mypy** for type checking
 - Write **pytest** tests for new functionality
 - Follow **PEP 8** naming conventions
@@ -59,7 +59,7 @@
 - **Contract tests** against OpenAPI spec
 - Aim for **>80% coverage**
 
-### ETL Tests  
+### ETL Tests
 - **Unit tests** for data transformations
 - **Property tests** for geometry operations
 - **Golden file tests** for deterministic outputs
@@ -156,6 +156,6 @@ Automatically run on every commit:
 ### CI/CD Checks
 Run on every PR:
 - All tests pass
-- Code coverage meets threshold  
+- Code coverage meets threshold
 - No linting errors
 - OpenAPI spec is valid

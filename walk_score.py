@@ -13,35 +13,35 @@ def walk_scores(
 ):
     if distance_weights is None:
         distance_weights = {}  # default empty, user must supply
-    
+
     coords = [ox.geocode(addr) for addr in addresses]  # (lat, lon)
     print(coords)
-    
+
     # walking graph
     G = ox.graph_from_place(place, network_type="walk")
-    
+
     # collect amenities
     tags = {
         "amenity": ["bar", "biergarten", "cafe", "fast_food", "food_court", "ice_cream", "pub", "restaurant", "college", "kindergarten", "language_school", "library", "dancing_school", "research_institute", "music_school", "school", "university", "ferry_terminal", "bus_station", "atm", "bank", "clinic", "dentist", "doctors", "hospital", "pharmacy", "veterinary", "arts_centre", "casino", "cinema", "community_centre", "conference_centre", "events_venue", "music_venue", "theatre", "post_office", "internet_cafe", "marketplace", "place_of_worship"],
         "building": ["commercial", "supermarket", "religious", "cathedral", "chapel", "church", "mosque", "shrine", "synagogue", "temple", "museum", "train_station", "sports_hall", "sports_centre", "stadium", "castle"],
         "craft": ["bakery", "brewery", "confectionery", "dressmaker", "embroiderer", "electronics_repair", "handicraft", "jeweller", "photographer", "pottery", "tailor"],
-        "healthcare": ["audiologist", "counselling", "nurse", "optometrist", "physiotherapist", "podiatrist"], 
+        "healthcare": ["audiologist", "counselling", "nurse", "optometrist", "physiotherapist", "podiatrist"],
         "leisure": ["amusement_arcade", "dance", "dog_park", "fitness_centre", "ice_rink", "miniature_golf", "park", "pitch", "playground", "swimming_pool", "track", "water_park"],
         "shop": ["alcohol", "beverages", "butcher", "cheese", "chocolate", "coffee", "confectionery", "convenience", "deli", "food", "greengrocer", "health_food", "nuts", "pasta", "pastry", "seafood", "department_store", "general", "mall", "supermarket", "clothes", "fashion_accessories", "jewelry", "beauty", "cosmetics", "hairdresser", "massage", "optician", "electronics", "toys"],
         "tourism": ["attraction", "gallery", "museum", "theme_park", "zoo", "viewpoint"]
     }
     amenities = ox.features_from_place(place, tags)
-    
+
     # centroids for polygons/lines
     if amenities.crs.is_geographic:
         amenities = amenities.to_crs(epsg=3857)  # Web Mercator
     amenities["geometry"] = amenities.geometry.centroid
-    
+
     # snap to graph
     amenities["nearest_node"] = ox.distance.nearest_nodes(
         G, X=amenities.geometry.x, Y=amenities.geometry.y
     )
-    
+
     cutoff_dist = minutes * walk_speed_m_per_min
     results = []
 
@@ -94,13 +94,13 @@ def walk_scores(
                         break
 
         results.append({"address": addr, "score": score})
-    
+
     return pd.DataFrame(results)
 
 addresses = [
     "1850 E 115th St, Cleveland, OH",
     "12000 Euclid Ave, Cleveland, OH" ,
-    "12301 Fairview Ct, Cleveland, OH", 
+    "12301 Fairview Ct, Cleveland, OH",
     "2208 Murray Hill Rd, Cleveland, OH",
     "18464 Lake Shore Blvd, Cleveland, OH",
     "201 Superior Ave, Cleveland, OH",
@@ -176,59 +176,59 @@ distance_weights = {
     "jeweller":  {20: 1},
     "photographer":  {20: 1},
     "pottery":  {20: 1},
-    "tailor":  {20: 1}, 
-    "audiologist": {20: 1}, 
-    "counselling": {20: 1}, 
-    "nurse": {20: 1}, 
-    "optometrist": {20: 1}, 
-    "physiotherapist": {20: 1}, 
-    "podiatrist": {20: 1}, 
-    "amusement_arcade": {20: 1}, 
-    "dance": {20: 1}, 
-    "dog_park": {20: 1}, 
-    "fitness_centre": {20: 1}, 
-    "ice_rink": {20: 1}, 
-    "miniature_golf": {20: 1}, 
-    "park": {20: 1}, 
-    "pitch": {20: 1}, 
-    "playground": {20: 1}, 
-    "swimming_pool": {20: 1}, 
-    "track": {20: 1}, 
-    "water_park": {20: 1}, 
-    "alcohol": {10: 1}, 
-    "beverages": {10: 1}, 
-    "butcher": {10: 1}, 
-    "cheese": {10: 0.5}, 
-    "chocolate": {10: 0.5}, 
-    "coffee": {15: 1, 5: 2}, 
-    "confectionery": {10: 1}, 
-    "convenience": {5: 6, 10: 4, 15: 2, 20: 1}, 
-    "deli": {5: 5, 10: 3, 20: 1}, 
-    "food": {10: 6, 20: 3}, 
-    "greengrocer": {5: 5, 10: 2, 20: 1}, 
-    "health_food": {20: 1}, 
-    "nuts": {10: 1}, 
-    "pasta": {10: 1}, 
-    "pastry": {20: 1}, 
-    "seafood": {10: 1}, 
-    "department_store": {5: 8, 10: 4, 15: 2, 20: 1}, 
-    "general": {5: 6, 10: 4, 15: 2, 20: 1}, 
-    "mall": {5: 8, 10: 4, 15: 2, 20: 1}, 
-    "supermarket": {5: 10, 10: 8, 15: 4, 20: 2}, 
-    "clothes": {5: 4, 10: 3, 15: 1, 20: 1}, 
-    "fashion_accessories": {20: 1}, 
-    "jewelry": {20: 1}, 
-    "beauty": {20: 1}, 
-    "cosmetics": {20: 1}, 
-    "hairdresser": {10: 4, 20: 1}, 
-    "massage": {20: 1}, 
-    "optician": {20: 1}, 
-    "electronics": {20: 1}, 
+    "tailor":  {20: 1},
+    "audiologist": {20: 1},
+    "counselling": {20: 1},
+    "nurse": {20: 1},
+    "optometrist": {20: 1},
+    "physiotherapist": {20: 1},
+    "podiatrist": {20: 1},
+    "amusement_arcade": {20: 1},
+    "dance": {20: 1},
+    "dog_park": {20: 1},
+    "fitness_centre": {20: 1},
+    "ice_rink": {20: 1},
+    "miniature_golf": {20: 1},
+    "park": {20: 1},
+    "pitch": {20: 1},
+    "playground": {20: 1},
+    "swimming_pool": {20: 1},
+    "track": {20: 1},
+    "water_park": {20: 1},
+    "alcohol": {10: 1},
+    "beverages": {10: 1},
+    "butcher": {10: 1},
+    "cheese": {10: 0.5},
+    "chocolate": {10: 0.5},
+    "coffee": {15: 1, 5: 2},
+    "confectionery": {10: 1},
+    "convenience": {5: 6, 10: 4, 15: 2, 20: 1},
+    "deli": {5: 5, 10: 3, 20: 1},
+    "food": {10: 6, 20: 3},
+    "greengrocer": {5: 5, 10: 2, 20: 1},
+    "health_food": {20: 1},
+    "nuts": {10: 1},
+    "pasta": {10: 1},
+    "pastry": {20: 1},
+    "seafood": {10: 1},
+    "department_store": {5: 8, 10: 4, 15: 2, 20: 1},
+    "general": {5: 6, 10: 4, 15: 2, 20: 1},
+    "mall": {5: 8, 10: 4, 15: 2, 20: 1},
+    "supermarket": {5: 10, 10: 8, 15: 4, 20: 2},
+    "clothes": {5: 4, 10: 3, 15: 1, 20: 1},
+    "fashion_accessories": {20: 1},
+    "jewelry": {20: 1},
+    "beauty": {20: 1},
+    "cosmetics": {20: 1},
+    "hairdresser": {10: 4, 20: 1},
+    "massage": {20: 1},
+    "optician": {20: 1},
+    "electronics": {20: 1},
     "toys": {20: 1},
-    "attraction": {20: 1}, 
-    "gallery": {20: 1}, 
-    "museum": {20: 1}, 
-    "theme_park": {20: 1}, 
+    "attraction": {20: 1},
+    "gallery": {20: 1},
+    "museum": {20: 1},
+    "theme_park": {20: 1},
     "zoo": {20: 1},
     "viewpoint": {20: 1}
 }

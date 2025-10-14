@@ -1,6 +1,6 @@
 {
   "city": "Cleveland",
-  "year": 2022,
   "requestId": "test-aggregate-indices",
-  "source": "manual"
+  "source": "manual",
+  "year": 2022
 }

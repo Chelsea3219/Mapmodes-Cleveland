@@ -52,7 +52,7 @@ sam-local: ## Run API locally with SAM
 sam-deploy-dev: ## Deploy to dev environment
 	cd infra/sam && sam deploy --config-env default
 
-sam-deploy-prod: ## Deploy to prod environment  
+sam-deploy-prod: ## Deploy to prod environment
 	cd infra/sam && sam deploy --config-env prod
 
 deploy-web: ## Deploy web frontend to S3

@@ -100,7 +100,7 @@ make deploy-all
 # Deploy only API changes
 make sam-deploy-dev
 
-# Deploy only frontend changes  
+# Deploy only frontend changes
 make deploy-web
 ```
 

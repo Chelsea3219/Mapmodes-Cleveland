@@ -1,21 +1,21 @@
 {
-  "httpMethod": "GET",
-  "path": "/health",
-  "pathParameters": null,
-  "queryStringParameters": null,
+  "body": null,
   "headers": {
     "Accept": "application/json",
     "Content-Type": "application/json"
   },
-  "body": null,
+  "httpMethod": "GET",
   "isBase64Encoded": false,
+  "path": "/health",
+  "pathParameters": null,
+  "queryStringParameters": null,
   "requestContext": {
     "accountId": "692785897483",
     "apiId": "test-api",
-    "stage": "dev",
-    "requestId": "test-request-id",
     "identity": {
       "sourceIp": "127.0.0.1"
-    }
+    },
+    "requestId": "test-request-id",
+    "stage": "dev"
   }
 }

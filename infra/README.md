@@ -14,7 +14,7 @@ For a small project like MapsModes, a **single SAM template** provides:
 ## Architecture
 
 - **Lambda Functions**: API backend and ETL jobs
-- **API Gateway**: REST API endpoint  
+- **API Gateway**: REST API endpoint
 - **S3 Buckets**: Raw data, curated data, topology tiles, frontend hosting
 - **CloudFront**: CDN for frontend distribution
 - **Athena**: Query engine for data analysis

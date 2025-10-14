@@ -6,7 +6,7 @@ Data processing pipeline for the MapsModes platform.
 
 ### ETL Jobs
 - **ACS Ingest** (`jobs/acs_ingest.py`) - Download and process American Community Survey data
-- **OSM Extract** (`jobs/osm_extract.py`) - Extract and process OpenStreetMap data  
+- **OSM Extract** (`jobs/osm_extract.py`) - Extract and process OpenStreetMap data
 - **Aggregate Indices** (`jobs/aggregate_indices.py`) - Compute walkability/bikeability indices
 - **Publish Tract Summary** (`jobs/publish_tract_summary.py`) - Generate final tract summaries
 
@@ -59,7 +59,7 @@ poetry run pytest tests/test_geo_utils.py
 
 ETL jobs are deployed as AWS Lambda functions with scheduled triggers:
 - **ACS Ingest** - Monthly on 1st at 6 AM UTC
-- **OSM Extract** - Monthly on 1st at 7 AM UTC  
+- **OSM Extract** - Monthly on 1st at 7 AM UTC
 - **Aggregate Indices** - Monthly on 1st at 8 AM UTC
 - **Publish Summary** - Monthly on 1st at 9 AM UTC
 
