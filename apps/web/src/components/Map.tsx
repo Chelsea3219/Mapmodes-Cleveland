@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import mapboxgl from "mapbox-gl";
 import "mapbox-gl/dist/mapbox-gl.css";
 import "./Map.css";
+import WalkScoreDisplay from "./WalkScoreDisplay";
 
 mapboxgl.accessToken = import.meta.env.VITE_MAPBOX_TOKEN || "";
 
@@ -165,6 +166,8 @@ const Map: React.FC = () => {
       )}
 
       <div ref={containerRef} className="map-container" />
+
+      {mapRef.current && <WalkScoreDisplay map={mapRef.current} />}
 
       {rendered && !error && (
         <div className="map-info">
