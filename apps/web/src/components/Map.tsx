@@ -3,13 +3,19 @@ import mapboxgl from "mapbox-gl";
 import "mapbox-gl/dist/mapbox-gl.css";
 import "./Map.css";
 import WalkScoreDisplay from "./WalkScoreDisplay";
+import type { SearchResult } from "../types/search";
+
+interface MapProps {
+  selectedLocation?: SearchResult | null;
+}
 
 mapboxgl.accessToken = import.meta.env.VITE_MAPBOX_TOKEN || "";
 
-const Map: React.FC = () => {
+const Map: React.FC<MapProps> = ({ selectedLocation }) => {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<mapboxgl.Map | null>(null);
   const initedRef = useRef(false);
+  const lastLocationKeyRef = useRef<string | null>(null);
 
   const [rendered, setRendered] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -156,11 +162,92 @@ const Map: React.FC = () => {
     // Start initialization with a small delay
     setTimeout(initMap, 50);
   }, [rendered]);
+
+  useEffect(() => {
+    if (!selectedLocation || !mapRef.current) {
+      return;
+    }
+
+    const map = mapRef.current;
+    const key = `${selectedLocation.name}-${selectedLocation.coordinates.latitude}-${selectedLocation.coordinates.longitude}`;
+
+    if (lastLocationKeyRef.current === key) {
+      return;
+    }
+
+    const fitToLocation = () => {
+      if (!selectedLocation) {
+        return;
+      }
+
+      try {
+        const { bbox, coordinates } = selectedLocation;
+        const bounds: mapboxgl.LngLatBoundsLike = [
+          [bbox.min_lng, bbox.min_lat],
+          [bbox.max_lng, bbox.max_lat],
+        ];
+
+        const boundsValid =
+          Number.isFinite(bbox.min_lng) &&
+          Number.isFinite(bbox.min_lat) &&
+          Number.isFinite(bbox.max_lng) &&
+          Number.isFinite(bbox.max_lat) &&
+          (Math.abs(bbox.max_lng - bbox.min_lng) > 0.0005 ||
+            Math.abs(bbox.max_lat - bbox.min_lat) > 0.0005);
+
+        if (boundsValid) {
+          map.fitBounds(bounds, {
+            padding: 60,
+            maxZoom: 15,
+            duration: 900,
+            easing: (t) => t * (2 - t),
+          });
+        } else {
+          map.flyTo({
+            center: [coordinates.longitude, coordinates.latitude],
+            zoom: 14,
+            duration: 900,
+            essential: true,
+          });
+        }
+
+        lastLocationKeyRef.current = key;
+      } catch (err) {
+        console.error("Failed to fit map to search result:", err);
+        map.flyTo({
+          center: [
+            selectedLocation.coordinates.longitude,
+            selectedLocation.coordinates.latitude,
+          ],
+          zoom: 14,
+          duration: 900,
+          essential: true,
+        });
+        lastLocationKeyRef.current = key;
+      }
+    };
+
+    if (map.isStyleLoaded()) {
+      fitToLocation();
+      return;
+    }
+
+    const onStyleLoad = () => {
+      fitToLocation();
+    };
+
+    map.once("style.load", onStyleLoad);
+
+    return () => {
+      map.off("style.load", onStyleLoad);
+    };
+  }, [selectedLocation]);
+
   return (
     <div className="map-wrapper">
       {!rendered && !error && (
         <div className="map-loading">
-          <h3>Loading map…</h3>
+          <h3>Loading map...</h3>
           <p>Fetching style & tiles from Mapbox</p>
         </div>
       )}
@@ -175,7 +262,7 @@ const Map: React.FC = () => {
             <strong>Status:</strong> style loaded
           </div>
           <div>
-            data: {dbg.dataLoads} · dataloading: {dbg.dataLoading}
+            data: {dbg.dataLoads} | dataloading: {dbg.dataLoading}
           </div>
         </div>
       )}
@@ -184,3 +271,5 @@ const Map: React.FC = () => {
 };
 
 export default Map;
+
+
