@@ -11,6 +11,7 @@ const WalkScoreDisplay: React.FC<WalkScoreDisplayProps> = ({ map }) => {
   const [loading, setLoading] = useState(false);
   const fetchTimeoutRef = useRef<number | null>(null);
   const isMountedRef = useRef(true);
+  const allFeaturesRef = useRef<any[]>([]);
 
   useEffect(() => {
     isMountedRef.current = true;
@@ -18,6 +19,13 @@ const WalkScoreDisplay: React.FC<WalkScoreDisplayProps> = ({ map }) => {
       isMountedRef.current = false;
     };
   }, []);
+
+  // hash from start and end coordinates
+  const getCoordHash = (coords: number[][]) => {
+    const first = coords[0];
+    const last = coords[coords.length - 1];
+    return `${first[0].toFixed(6)},${first[1].toFixed(6)}-${last[0].toFixed(6)},${last[1].toFixed(6)}`;
+  };
 
   useEffect(() => {
     if (!map) return;
@@ -59,15 +67,40 @@ const WalkScoreDisplay: React.FC<WalkScoreDisplayProps> = ({ map }) => {
           console.log("Score range:", scoreRange);
           setWalkScore(avgScore);
 
-          // walkscore heatmap
+          const newFeatures = data.features || [];
+          const existingHashes = new Set(
+            allFeaturesRef.current.map((f) =>
+              getCoordHash(f.geometry.coordinates),
+            ),
+          );
+
+          const uniqueNewFeatures = newFeatures.filter((f: any) => {
+            const hash = getCoordHash(f.geometry.coordinates);
+            return !existingHashes.has(hash);
+          });
+
+          allFeaturesRef.current = [
+            ...allFeaturesRef.current,
+            ...uniqueNewFeatures,
+          ];
+          console.log(
+            `Added ${uniqueNewFeatures.length} new features. Total: ${allFeaturesRef.current.length}`,
+          );
+
+          // update map with all features
+          const allData = {
+            type: "FeatureCollection" as const,
+            features: allFeaturesRef.current,
+          };
+
           if (map.getSource("walk-score-lines")) {
             (
               map.getSource("walk-score-lines") as mapboxgl.GeoJSONSource
-            ).setData(data);
+            ).setData(allData);
           } else {
             map.addSource("walk-score-lines", {
               type: "geojson",
-              data: data,
+              data: allData,
             });
 
             map.addLayer({
@@ -130,8 +163,10 @@ const WalkScoreDisplay: React.FC<WalkScoreDisplayProps> = ({ map }) => {
     // wait for map to load before adding layers
     if (map.loaded()) {
       const initialTimeoutId = window.setTimeout(fetchWalkScore, 1000);
+      map.on("moveend", onMoveEnd);
       return () => {
         window.clearTimeout(initialTimeoutId);
+        map.off("moveend", onMoveEnd);
       };
     } else {
       map.once("load", () => {
@@ -139,8 +174,6 @@ const WalkScoreDisplay: React.FC<WalkScoreDisplayProps> = ({ map }) => {
         map.on("moveend", onMoveEnd);
       });
     }
-
-    map.on("moveend", onMoveEnd);
 
     return () => {
       map.off("moveend", onMoveEnd);
