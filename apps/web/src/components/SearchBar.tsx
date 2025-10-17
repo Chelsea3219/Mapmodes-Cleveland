@@ -1,18 +1,55 @@
-import React, { useState, useRef, useEffect } from "react";
+import React, { useState, useRef, useEffect, useMemo } from "react";
+import type { SearchResult } from "../types/search";
+import { debounce } from "../lib/debounce";
+import { fetchSearchResults } from "../lib/searchClient";
 import "./SearchBar.css";
 
 interface SearchBarProps {
   onSearch?: (query: string) => void;
+  onLocationSelect?: (result: SearchResult) => void;
   placeholder?: string;
 }
 
-const SearchBar: React.FC<SearchBarProps> = ({
-  onSearch,
-  placeholder = "Search for a location",
-}) => {
+const SearchBar: React.FC<SearchBarProps> = (props) => {
+  const { onSearch, placeholder = "Search for a location" } = props;
   const [isActive, setIsActive] = useState(false);
   const [query, setQuery] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
+  const abortControllerRef = useRef<AbortController | null>(null);
+
+  const logSearchPreview = useMemo(
+    () =>
+      debounce(async (value: string) => {
+        if (value.trim().length < 2) {
+          return;
+        }
+
+        if (abortControllerRef.current) {
+          abortControllerRef.current.abort();
+        }
+
+        const controller = new AbortController();
+        abortControllerRef.current = controller;
+
+        try {
+          const data = await fetchSearchResults(value, {
+            signal: controller.signal,
+          });
+          console.debug(
+            "[SearchBar] preview results:",
+            data.total,
+            "matches for",
+            `"${value}"`,
+          );
+        } catch (error) {
+          if ((error as Error).name === "AbortError") {
+            return;
+          }
+          console.error("[SearchBar] preview fetch failed:", error);
+        }
+      }, 250),
+    [],
+  );
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -33,6 +70,15 @@ const SearchBar: React.FC<SearchBarProps> = ({
     return () => document.removeEventListener("keydown", handleKeyDown);
   }, [isActive]);
 
+  useEffect(() => {
+    return () => {
+      logSearchPreview.cancel();
+      if (abortControllerRef.current) {
+        abortControllerRef.current.abort();
+      }
+    };
+  }, [logSearchPreview]);
+
   const handleFocus = () => {
     setIsActive(true);
   };
@@ -44,7 +90,9 @@ const SearchBar: React.FC<SearchBarProps> = ({
   };
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    setQuery(e.target.value);
+    const value = e.target.value;
+    setQuery(value);
+    logSearchPreview(value);
   };
 
   const handleSubmit = (e: React.FormEvent) => {

@@ -3,10 +3,15 @@ import mapboxgl from "mapbox-gl";
 import "mapbox-gl/dist/mapbox-gl.css";
 import "./Map.css";
 import WalkScoreDisplay from "./WalkScoreDisplay";
+import type { SearchResult } from "../types/search";
+
+interface MapProps {
+  selectedLocation?: SearchResult | null;
+}
 
 mapboxgl.accessToken = import.meta.env.VITE_MAPBOX_TOKEN || "";
 
-const Map: React.FC = () => {
+const Map: React.FC<MapProps> = ({ selectedLocation }) => {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<mapboxgl.Map | null>(null);
   const initedRef = useRef(false);
@@ -156,6 +161,13 @@ const Map: React.FC = () => {
     // Start initialization with a small delay
     setTimeout(initMap, 50);
   }, [rendered]);
+
+  useEffect(() => {
+    if (!selectedLocation) return;
+    console.debug("Map received selected location:", selectedLocation);
+    // Upcoming commit will use this to reposition the map bounds.
+  }, [selectedLocation]);
+
   return (
     <div className="map-wrapper">
       {!rendered && !error && (

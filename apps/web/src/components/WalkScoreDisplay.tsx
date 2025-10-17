@@ -1,9 +1,9 @@
 import React, { useState, useEffect, useRef } from "react";
-import mapboxgl from "mapbox-gl";
+import type { GeoJSONSource, Map as MapboxMap } from "mapbox-gl";
 import "./WalkScoreDisplay.css";
 
 interface WalkScoreDisplayProps {
-  map: mapboxgl.Map | null;
+  map: MapboxMap | null;
 }
 
 const WalkScoreDisplay: React.FC<WalkScoreDisplayProps> = ({ map }) => {
@@ -29,6 +29,8 @@ const WalkScoreDisplay: React.FC<WalkScoreDisplayProps> = ({ map }) => {
 
   useEffect(() => {
     if (!map) return;
+
+    let initialTimeoutId: number | null = null;
 
     const fetchWalkScore = () => {
       const bounds = map.getBounds();
@@ -94,9 +96,9 @@ const WalkScoreDisplay: React.FC<WalkScoreDisplayProps> = ({ map }) => {
           };
 
           if (map.getSource("walk-score-lines")) {
-            (
-              map.getSource("walk-score-lines") as mapboxgl.GeoJSONSource
-            ).setData(allData);
+            (map.getSource("walk-score-lines") as GeoJSONSource).setData(
+              allData,
+            );
           } else {
             map.addSource("walk-score-lines", {
               type: "geojson",
@@ -162,21 +164,22 @@ const WalkScoreDisplay: React.FC<WalkScoreDisplayProps> = ({ map }) => {
 
     // wait for map to load before adding layers
     if (map.loaded()) {
-      const initialTimeoutId = window.setTimeout(fetchWalkScore, 1000);
+      initialTimeoutId = window.setTimeout(fetchWalkScore, 1000);
       map.on("moveend", onMoveEnd);
-      return () => {
-        window.clearTimeout(initialTimeoutId);
-        map.off("moveend", onMoveEnd);
-      };
     } else {
       map.once("load", () => {
-        const initialTimeoutId = window.setTimeout(fetchWalkScore, 1000);
+        initialTimeoutId = window.setTimeout(fetchWalkScore, 1000);
         map.on("moveend", onMoveEnd);
       });
     }
 
     return () => {
+      if (initialTimeoutId !== null) {
+        window.clearTimeout(initialTimeoutId);
+      }
+
       map.off("moveend", onMoveEnd);
+
       if (fetchTimeoutRef.current !== null) {
         window.clearTimeout(fetchTimeoutRef.current);
       }
