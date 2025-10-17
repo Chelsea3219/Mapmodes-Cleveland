@@ -45,7 +45,7 @@ curl http://localhost:8000/health
 # Deploy to dev environment
 make sam-deploy-dev
 
-# Deploy to prod environment  
+# Deploy to prod environment
 make sam-deploy-prod
 ```
 
@@ -111,7 +111,7 @@ sam delete --stack-name mapsmodes-dev
 ### `template.yaml`
 Main SAM template defining all AWS resources:
 - Lambda functions and API Gateway
-- S3 buckets and CloudFront distribution  
+- S3 buckets and CloudFront distribution
 - Athena workgroup and Glue database
 - IAM roles and policies
 
@@ -191,7 +191,7 @@ sam delete --stack-name mapsmodes-prod
 ## Cost Optimization
 
 - **Lambda**: Pay per request (free tier: 1M requests/month)
-- **API Gateway**: Pay per request (free tier: 1M requests/month)  
+- **API Gateway**: Pay per request (free tier: 1M requests/month)
 - **S3**: Pay for storage and requests
 - **CloudFront**: Pay for data transfer (free tier: 50GB/month)
 - **Athena**: Pay per query ($5/TB scanned)

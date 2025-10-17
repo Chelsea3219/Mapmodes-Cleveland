@@ -48,18 +48,26 @@
 }
 
 .build-path-label {
-  font-family: 'Roboto', system-ui, -apple-system, sans-serif;
+  font-family:
+    "Roboto",
+    system-ui,
+    -apple-system,
+    sans-serif;
   font-size: 0.875rem;
   color: #6b7280;
   font-weight: 500;
 }
 
 .location-badge {
-  background: #FAE1FA;
+  background: #fae1fa;
   color: black;
   padding: 0.5rem 1rem;
   border-radius: 8px;
   font-size: 0.875rem;
   font-weight: 500;
-  font-family: 'Roboto', system-ui, -apple-system, sans-serif;
+  font-family:
+    "Roboto",
+    system-ui,
+    -apple-system,
+    sans-serif;
 }

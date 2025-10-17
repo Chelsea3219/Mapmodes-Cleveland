@@ -39,7 +39,7 @@ try:
             if "vehicle" in entity and "position" in entity["vehicle"]:
                 vehicle = entity["vehicle"]
                 position = vehicle["position"]
-                    
+
                 vehicle_id = vehicle.get("vehicle", {}).get("id", "N/A")
                 trip_id = vehicle.get("trip", {}).get("trip_id", "N/A")
                 latitude = position.get('latitude')
@@ -84,5 +84,3 @@ m.save(temp_file.name)
 
 # Open the temporary file in the default web browser
 webbrowser.open_new_tab(temp_file.name)
-
-

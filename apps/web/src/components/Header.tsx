@@ -1,5 +1,5 @@
-import React from 'react';
-import './Header.css';
+import React from "react";
+import "./Header.css";
 
 interface HeaderProps {
   location?: string;
@@ -14,9 +14,7 @@ const Header: React.FC<HeaderProps> = ({ location = "Cleveland, OH" }) => {
         </div>
         <div className="header-right">
           <span className="build-path-label">Build Path</span>
-          <div className="location-badge">
-            {location} - 12mi
-          </div>
+          <div className="location-badge">{location} - 12mi</div>
         </div>
       </div>
     </header>

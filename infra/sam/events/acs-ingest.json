@@ -1,5 +1,5 @@
 {
-  "year": 2022,
   "requestId": "test-acs-ingest",
-  "source": "manual"
+  "source": "manual",
+  "year": 2022
 }

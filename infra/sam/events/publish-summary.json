@@ -1,6 +1,6 @@
 {
   "city": "Cleveland",
-  "year": 2022,
   "requestId": "test-publish-summary",
-  "source": "manual"
+  "source": "manual",
+  "year": 2022
 }

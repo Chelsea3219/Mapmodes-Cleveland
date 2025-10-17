@@ -20,7 +20,11 @@
   border-radius: 8px;
   padding: 2rem;
   text-align: center;
-  font-family: 'Roboto', system-ui, -apple-system, sans-serif;
+  font-family:
+    "Roboto",
+    system-ui,
+    -apple-system,
+    sans-serif;
 }
 
 .map-error h3 {
@@ -57,7 +61,11 @@
   justify-content: center;
   height: 100%;
   background: #f8fafc;
-  font-family: 'Roboto', system-ui, -apple-system, sans-serif;
+  font-family:
+    "Roboto",
+    system-ui,
+    -apple-system,
+    sans-serif;
 }
 
 .map-loading h3 {
@@ -80,7 +88,11 @@
   background: rgba(255, 255, 255, 0.9);
   padding: 8px 12px;
   border-radius: 6px;
-  font-family: 'Roboto', system-ui, -apple-system, sans-serif;
+  font-family:
+    "Roboto",
+    system-ui,
+    -apple-system,
+    sans-serif;
   font-size: 0.75rem;
   color: #374151;
   box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
@@ -92,7 +104,11 @@
 
 /* Mapbox GL styles */
 .mapboxgl-popup-content {
-  font-family: 'Roboto', system-ui, -apple-system, sans-serif !important;
+  font-family:
+    "Roboto",
+    system-ui,
+    -apple-system,
+    sans-serif !important;
 }
 
 .mapboxgl-popup-content h3 {

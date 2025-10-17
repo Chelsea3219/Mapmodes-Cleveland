@@ -59,7 +59,7 @@ poetry run mypy src/
 - `GET /tracts/summary` - Get tract summaries with metrics
   - Query params: `city`, `vintage`, `format` (geojson/topojson)
 
-### Scatter Plot Data  
+### Scatter Plot Data
 - `GET /scatter` - Get scatter plot data for correlation analysis
   - Query params: `city`, `x_metric`, `y_metric`
 

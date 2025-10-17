@@ -29,7 +29,7 @@
 }
 
 .search-icon {
-  color: #B1B1B1;
+  color: #b1b1b1;
   margin-right: 12px;
   flex-shrink: 0;
   font-size: 16px;
@@ -43,11 +43,15 @@
   font-size: 14px;
   color: #333;
   width: 100%;
-  font-family: 'Roboto', system-ui, -apple-system, sans-serif;
+  font-family:
+    "Roboto",
+    system-ui,
+    -apple-system,
+    sans-serif;
 }
 
 .search-input::placeholder {
-  color: #B1B1B1;
+  color: #b1b1b1;
   font-size: 14px;
 }
 
