@@ -2,16 +2,23 @@
 Heatmap data endpoints for walk score visualization.
 """
 
+import logging
 from typing import Any
 
-from fastapi import APIRouter, Query
+from fastapi import APIRouter, HTTPException, Query
 
 from src.services.walk_score_service import WalkScoreService
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter()
 
 # Initialize enhanced walk score service
 walk_score_service = WalkScoreService()
+
+# AWS Lambda response size limit is 6MB
+MAX_RESPONSE_SIZE_MB = 5.5  # Leave some buffer
+MAX_FEATURES_FULL_GEOMETRY = 10000  # Reasonable limit for full geometries
 
 
 @router.get("/walk-scores")
@@ -26,6 +33,10 @@ async def get_walk_score_heatmap(
         regex="^(simple|full)$",
         description="Geometry type: 'simple' (2-point lines, fast) or 'full' (OSM curves, accurate)",
     ),
+    max_features: int = Query(
+        MAX_FEATURES_FULL_GEOMETRY,
+        description="Maximum features to return (prevents payload overflow)",
+    ),
 ) -> dict[str, Any]:
     """
     Get walk score heatmap data for a bounding box.
@@ -37,6 +48,9 @@ async def get_walk_score_heatmap(
     Geometry types:
     - 'simple': Fast 2-point LineStrings (good for zoom < 14)
     - 'full': Full OSM geometries via Overpass API (perfect alignment, slower)
+
+    Note: AWS Lambda has a 6MB response limit. If you get 413 errors,
+    reduce the bounding box size or use max_features parameter.
     """
     if format == "geojson":
         # Return street segments as LineString features
@@ -49,6 +63,13 @@ async def get_walk_score_heatmap(
             max_lat=max_lat,
             use_full_geometry=use_full_geometry,
         )
+
+        # Apply feature limit to prevent payload overflow
+        if len(features) > max_features:
+            logger.warning(
+                f"Limiting response from {len(features)} to {max_features} features"
+            )
+            features = features[:max_features]
 
         score_range = {"min": 0, "max": 0}
         if features:
@@ -63,6 +84,7 @@ async def get_walk_score_heatmap(
                 "features_count": len(features),
                 "city": "Cleveland",
                 "score_range": score_range,
+                "geometry_type": geometry_type,
             },
             "features": features,
         }
