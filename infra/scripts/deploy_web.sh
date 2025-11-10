@@ -8,7 +8,7 @@ WEB_DIR="apps/web"
 BUCKET_NAME="mapsmodes-dev-frontend"  # Updated to match deployed bucket
 ENVIRONMENT="${ENVIRONMENT:-dev}"
 REGION="us-east-2"
-PROFILE="${AWS_PROFILE:-default}"
+PROFILE="${AWS_PROFILE:-mapmodes}"
 
 # Build the application
 echo "Building web application..."
