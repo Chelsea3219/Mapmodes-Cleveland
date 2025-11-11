@@ -10,7 +10,8 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import HTMLResponse, JSONResponse
 from mangum import Mangum
 
-from src.routers import health, heatmap, scatter, scenario, scores, tracts
+from src.middleware.rate_limit import RateLimitMiddleware
+from src.routers import health, heatmap, scatter, scenario, scores, search, tracts
 
 # Create FastAPI application
 app = FastAPI(
@@ -30,6 +31,9 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+# Add rate limiting middleware (10 req/sec, 1000 req/hour for search endpoints)
+app.add_middleware(RateLimitMiddleware, requests_per_second=10, requests_per_hour=1000)
+
 # Include routers
 app.include_router(health.router, prefix="/health", tags=["health"])
 app.include_router(scores.router, prefix="/scores", tags=["scores"])
@@ -37,6 +41,7 @@ app.include_router(heatmap.router, prefix="/heatmap", tags=["heatmap"])
 app.include_router(tracts.router, prefix="/tracts", tags=["tracts"])
 app.include_router(scatter.router, prefix="/scatter", tags=["scatter"])
 app.include_router(scenario.router, prefix="/scenario", tags=["scenario"])
+app.include_router(search.router, prefix="/search", tags=["search"])
 
 
 # Custom OpenAPI endpoint to ensure CORS headers are included

@@ -190,6 +190,32 @@ Resources:
               - athena:GetQueryResults
             Resource: "*"
 
+  GenerateStreetGeometriesFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub "${ProjectName}-${Environment}-generate-street-geometries"
+      CodeUri: ../../apps/etl/
+      Handler: jobs.generate_street_geometries.lambda_handler
+      Timeout: 900  # 15 minutes for Overpass API calls and processing
+      MemorySize: 2048  # More memory for geometry processing
+      Events:
+        ScheduledEvent:
+          Type: Schedule
+          Properties:
+            Schedule: cron(0 10 ? * MON *)  # Weekly on Mondays at 10 AM UTC
+            Description: "Weekly street geometry generation"
+            Enabled: !If [IsProd, true, false]
+      Policies:
+        - S3FullAccessPolicy:
+            BucketName: !Ref CuratedDataBucket
+        - Statement:
+          - Effect: Allow
+            Action:
+              - logs:CreateLogGroup
+              - logs:CreateLogStream
+              - logs:PutLogEvents
+            Resource: "*"
+
   # API Gateway
   MapsModesApi:
     Type: AWS::Serverless::Api
@@ -344,7 +370,7 @@ Outputs:
 
   ETLFunctionNames:
     Description: "ETL Lambda function names"
-    Value: !Sub "${ACSIngestFunction},${OSMExtractFunction},${AggregateIndicesFunction},${PublishTractSummaryFunction}"
+    Value: !Sub "${ACSIngestFunction},${OSMExtractFunction},${AggregateIndicesFunction},${PublishTractSummaryFunction},${GenerateStreetGeometriesFunction}"
     Export:
       Name: !Sub "${ProjectName}-${Environment}-etl-functions"
 

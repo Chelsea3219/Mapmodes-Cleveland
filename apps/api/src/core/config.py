@@ -31,6 +31,9 @@ class Settings(BaseSettings):
     ]
     API_LOG_LEVEL: str = "INFO"
 
+    # Mapbox Configuration
+    MAPBOX_ACCESS_TOKEN: str = "pk.eyJ1Ijoib25zOCIsImEiOiJjbWZtdHdjc2cwNW54Mm5vYnNnZG8wZ21oIn0.9tlrmPqU8eHZGF2boBgAWQ"
+
     class Config:
         env_file = ".env"
 

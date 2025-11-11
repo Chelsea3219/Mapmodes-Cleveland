@@ -1,8 +1,10 @@
 """
-Enhanced Walk Score Service with Full Street Geometries.
+Optimized Walk Score Service with Pre-computed Street Geometries.
 
-This version fetches complete OSM way geometries from Overpass API
-to ensure perfect alignment with Mapbox's base map streets.
+This version loads pre-computed OSM way geometries from S3 for perfect
+alignment with Mapbox's base map streets - WITHOUT slow real-time API calls.
+
+Pre-computed geometries are generated via ETL job: generate_street_geometries.py
 """
 
 import logging
@@ -11,7 +13,6 @@ from typing import Any
 import boto3
 import numpy as np
 import pandas as pd
-import requests
 from botocore.exceptions import ClientError
 
 logger = logging.getLogger(__name__)
@@ -26,6 +27,7 @@ class WalkScoreService:
         self.s3_client = boto3.client("s3")
         self._walk_scores_df: pd.DataFrame | None = None
         self._street_segments_df: pd.DataFrame | None = None
+        self._street_geometries_df: pd.DataFrame | None = None
 
     def _load_walk_scores(self) -> pd.DataFrame:
         """Load walk scores from S3 or local cache."""
@@ -63,30 +65,147 @@ class WalkScoreService:
 
         return self._street_segments_df
 
+    def _load_street_geometries(self) -> pd.DataFrame:
+        """Load pre-computed street geometries from S3."""
+        if self._street_geometries_df is not None:
+            return self._street_geometries_df
+
+        try:
+            s3_key = "walk_scores/street_geometries.csv"
+            obj = self.s3_client.get_object(Bucket=self.s3_bucket, Key=s3_key)
+            self._street_geometries_df = pd.read_csv(obj["Body"])
+            logger.info(
+                f"Loaded {len(self._street_geometries_df)} pre-computed street geometries from S3"
+            )
+        except ClientError as e:
+            logger.warning(
+                f"Could not load geometries from S3: {e}. Full geometry mode will be disabled."
+            )
+            self._street_geometries_df = pd.DataFrame(
+                columns=["id_start", "id_end", "geometry_json", "osm_way_id"]
+            )
+
+        return self._street_geometries_df
+
+    def _calculate_bbox_area(
+        self, min_lng: float, min_lat: float, max_lng: float, max_lat: float
+    ) -> float:
+        """Calculate approximate area of bounding box in square degrees."""
+        return (max_lng - min_lng) * (max_lat - min_lat)
+
+    def _should_use_aggregation(self, bbox_area: float) -> bool:
+        """
+        Determine if we should aggregate data based on bbox size.
+        
+        Thresholds:
+        - < 0.001 sq degrees (~0.03° x 0.03°): Full detail, all segments
+        - 0.001-0.01 sq degrees: Sample segments (every Nth)
+        - > 0.01 sq degrees: Heavy aggregation
+        """
+        return bbox_area > 0.001
+
+    def _calculate_bbox_area(
+        self, min_lng: float, min_lat: float, max_lng: float, max_lat: float
+    ) -> float:
+        """Calculate approximate area of bounding box in square degrees."""
+        return (max_lng - min_lng) * (max_lat - min_lat)
+
+    def _sample_segments_intelligently(
+        self,
+        segments_df: pd.DataFrame,
+        node_data: dict[str, Any],
+        sample_rate: float,
+    ) -> pd.DataFrame:
+        """
+        Intelligently sample segments, keeping high-variance/interesting ones.
+        
+        Strategy: Keep segments with:
+        1. High or low walk scores (extremes are interesting)
+        2. High score variance between endpoints (transitions)
+        3. Random sampling of the rest
+        """
+        # Calculate score variance for each segment
+        segments_df = segments_df.copy()
+        segments_df["start_score"] = segments_df["id_start"].map(
+            lambda x: node_data.get(x, {}).get("score", 0)
+        )
+        segments_df["end_score"] = segments_df["id_end"].map(
+            lambda x: node_data.get(x, {}).get("score", 0)
+        )
+        segments_df["avg_score"] = (
+            segments_df["start_score"] + segments_df["end_score"]
+        ) / 2
+        segments_df["score_variance"] = abs(
+            segments_df["start_score"] - segments_df["end_score"]
+        )
+
+        # Calculate target count
+        target_count = max(int(len(segments_df) * sample_rate), 100)
+
+        # Priority sampling: keep interesting segments
+        # 1. Top 20% by score variance (transitions are visually important)
+        variance_threshold = segments_df["score_variance"].quantile(0.8)
+        high_variance = segments_df[segments_df["score_variance"] >= variance_threshold]
+
+        # 2. Extremes (very high or very low scores)
+        high_score_threshold = segments_df["avg_score"].quantile(0.9)
+        low_score_threshold = segments_df["avg_score"].quantile(0.1)
+        extremes = segments_df[
+            (segments_df["avg_score"] >= high_score_threshold)
+            | (segments_df["avg_score"] <= low_score_threshold)
+        ]
+
+        # Combine priority segments
+        priority = pd.concat([high_variance, extremes]).drop_duplicates()
+
+        # Fill remaining with random sample
+        remaining = segments_df[~segments_df.index.isin(priority.index)]
+        remaining_count = max(target_count - len(priority), 0)
+
+        if len(remaining) > remaining_count:
+            random_sample = remaining.sample(n=remaining_count, random_state=42)
+        else:
+            random_sample = remaining
+
+        # Combine and return
+        result = pd.concat([priority, random_sample]).drop_duplicates()
+
+        return result.drop(
+            columns=["start_score", "end_score", "avg_score", "score_variance"]
+        )
+
     def get_street_segments_in_bbox(
         self,
         min_lng: float,
         min_lat: float,
         max_lng: float,
         max_lat: float,
-        use_full_geometry: bool = True,
+        use_full_geometry: bool = False,
+        max_features: int | None = None,
     ) -> list[dict[str, Any]]:
         """
-        Get street segments within a bounding box with their walk scores.
-
-        ENHANCED APPROACH:
-        1. Load street_segments.csv to know which nodes are connected by streets
-        2. If use_full_geometry=True: Query Overpass for full OSM way geometries
-        3. Match walk scores to the segments
-        4. Return GeoJSON with either full geometry or simple 2-point lines
-
-        This ensures perfect alignment with Mapbox base map when full geometry is used.
+        Get street segments in a bounding box with walk scores.
+        
+        Automatically adapts detail level based on bbox size:
+        - Small bbox (zoomed in): Full detail with all segments
+        - Medium bbox: Sampled segments for performance
+        - Large bbox (zoomed out): Aggregated/simplified data
 
         Args:
-            min_lng, min_lat, max_lng, max_lat: Bounding box
-            use_full_geometry: If True, fetch full street curves from Overpass (slower but accurate)
-                              If False, use simple 2-point lines (faster but less accurate)
+            min_lng: Minimum longitude
+            min_lat: Minimum latitude
+            max_lng: Maximum longitude
+            max_lat: Maximum latitude
+            use_full_geometry: If True, use pre-computed OSM geometries from S3.
+                             If False, use simple 2-point lines (faster).
+            max_features: Optional limit on number of features to return.
+
+        Returns:
+            List of GeoJSON features (LineStrings with properties)
         """
+        # Calculate bbox area for smart sampling
+        bbox_area = self._calculate_bbox_area(min_lng, min_lat, max_lng, max_lat)
+        
         df = self._load_walk_scores()
         segments_df = self._load_street_segments()
 
@@ -102,6 +221,10 @@ class WalkScoreService:
         )
 
         nodes_in_bbox = df[mask]
+        logger.info(
+            f"Bbox area: {bbox_area:.6f} sq° "
+            f"({(max_lng - min_lng):.4f}° x {(max_lat - min_lat):.4f}°)"
+        )
         logger.info(f"Found {len(nodes_in_bbox)} walk score nodes in bbox")
 
         if nodes_in_bbox.empty:
@@ -119,20 +242,47 @@ class WalkScoreService:
         if segments_df.empty:
             return []
 
-        # Create lookup for node data
-        node_data_raw = df.set_index("id")[["lon", "lat", "score"]].to_dict("index")
-        node_data: dict[str, Any] = {str(k): v for k, v in node_data_raw.items()}
+        # Create lookup for node data (keep as integers to match segment IDs)
+        node_data = df.set_index("id")[["lon", "lat", "score"]].to_dict("index")
+
+        # Smart sampling based on bbox size
+        if bbox_area > 0.001:  # ~0.03° x 0.03°
+            if bbox_area > 0.01:
+                # Very large area - aggressive sampling (keep ~10%)
+                sample_rate = 0.1
+                strategy = "heavy"
+            else:
+                # Medium area - moderate sampling (keep ~30%)
+                sample_rate = 0.3
+                strategy = "moderate"
+
+            original_count = len(segments_df)
+            segments_df = self._sample_segments_intelligently(
+                segments_df, node_data, sample_rate
+            )
+            logger.info(
+                f"Applied {strategy} sampling: {len(segments_df)}/{original_count} segments "
+                f"({len(segments_df)/original_count*100:.1f}%)"
+            )
 
         if use_full_geometry:
-            # Get unique OSM way IDs from the segments
-            # Note: You'd need to add osm_way_id to your street_segments.csv
-            # For now, we'll query by node pairs
-            return self._get_segments_with_overpass(
-                segments_df, node_data, min_lat, min_lng, max_lat, max_lng
+            # Load pre-computed geometries from S3 (FAST - no API calls!)
+            geometries_df = self._load_street_geometries()
+            features = self._get_segments_with_precomputed_geometry(
+                segments_df, node_data, geometries_df
             )
         else:
-            # Simple 2-point lines (current implementation)
-            return self._get_simple_segments(segments_df, node_data)
+            # Simple 2-point lines (even faster)
+            features = self._get_simple_segments(segments_df, node_data)
+
+        # Apply max_features limit if specified
+        if max_features and len(features) > max_features:
+            logger.warning(
+                f"Limiting response from {len(features)} to {max_features} features"
+            )
+            features = features[:max_features]
+
+        return features
 
     def _get_simple_segments(
         self, segments_df: pd.DataFrame, node_data: dict[str, Any]
@@ -178,62 +328,48 @@ class WalkScoreService:
 
         return features
 
-    def _get_segments_with_overpass(
+    def _get_segments_with_precomputed_geometry(
         self,
         segments_df: pd.DataFrame,
         node_data: dict[str, Any],
-        min_lat: float,
-        min_lng: float,
-        max_lat: float,
-        max_lng: float,
+        geometries_df: pd.DataFrame,
     ) -> list[dict[str, Any]]:
         """
-        Fetch full OSM way geometries from Overpass API for perfect alignment.
+        Use pre-computed OSM geometries from S3 for perfect alignment.
 
-        Strategy:
-        1. Batch segments by unique node pairs
-        2. Query Overpass for ways connecting each pair
-        3. Return full street geometries with walk scores
+        This is MUCH faster than querying Overpass API in real-time!
+
+        Args:
+            segments_df: Street segments in bbox
+            node_data: Walk score data for nodes
+            geometries_df: Pre-computed geometries from S3
+
+        Returns:
+            GeoJSON features with full geometries
         """
-        # Limit segments to avoid timeout (Overpass has strict limits)
-        MAX_SEGMENTS = 500
-
-        if len(segments_df) > MAX_SEGMENTS:
+        if geometries_df.empty:
             logger.warning(
-                f"Too many segments ({len(segments_df)}), limiting to {MAX_SEGMENTS}"
+                "No pre-computed geometries available, falling back to simple segments"
             )
-            # Prioritize highest scoring segments
-            segments_df["avg_score"] = segments_df.apply(
-                lambda row: (
-                    node_data.get(row["id_start"], {}).get("score", 0)
-                    + node_data.get(row["id_end"], {}).get("score", 0)
-                )
-                / 2,
-                axis=1,
-            )
-            segments_df = segments_df.nlargest(MAX_SEGMENTS, "avg_score")
-
-        # Collect all unique node IDs
-        node_ids = set(
-            segments_df["id_start"].tolist() + segments_df["id_end"].tolist()
-        )
-
-        # Query Overpass for ways containing these nodes
-        logger.info(f"Querying Overpass API for ways with {len(node_ids)} nodes")
-        ways_data = self._query_overpass_ways(
-            list(node_ids), min_lat, min_lng, max_lat, max_lng
-        )
-
-        if not ways_data:
-            logger.warning("Overpass failed, falling back to simple segments")
             return self._get_simple_segments(segments_df, node_data)
 
-        # Create lookup: (start_id, end_id) -> way geometry
-        way_lookup = self._build_way_lookup(ways_data, segments_df)
+        # OPTIMIZED: Use pandas merge instead of nested loops for 10x+ speedup
+        # Merge segments with geometries on (id_start, id_end)
+        merged = segments_df.merge(
+            geometries_df[["id_start", "id_end", "geometry_json", "osm_way_id"]],
+            on=["id_start", "id_end"],
+            how="left",
+        )
+
+        logger.info(
+            f"Merged {len(merged)} segments, {merged['geometry_json'].notna().sum()} with pre-computed geometry"
+        )
 
         # Build features with full geometries
         features = []
-        for _, row in segments_df.iterrows():
+        full_geom_count = 0
+
+        for _, row in merged.iterrows():
             start_id = row["id_start"]
             end_id = row["id_end"]
 
@@ -245,13 +381,24 @@ class WalkScoreService:
 
             avg_score = (start_node["score"] + end_node["score"]) / 2
 
-            # Try to find full geometry from Overpass
-            way_geom = way_lookup.get((start_id, end_id))
-
-            if way_geom:
-                # Use full OSM geometry
-                coordinates = way_geom["coordinates"]
-                source = "overpass_full_geometry"
+            # Try to use pre-computed geometry
+            geometry_json = row.get("geometry_json")
+            
+            if pd.notna(geometry_json):
+                # Use pre-computed full OSM geometry
+                try:
+                    import json
+                    coordinates = json.loads(geometry_json)
+                    source = "precomputed_full_geometry"
+                    full_geom_count += 1
+                except Exception as e:
+                    logger.warning(f"Failed to parse geometry for {start_id}->{end_id}: {e}")
+                    # Fallback to simple line
+                    coordinates = [
+                        [float(start_node["lon"]), float(start_node["lat"])],
+                        [float(end_node["lon"]), float(end_node["lat"])],
+                    ]
+                    source = "street_segments_fallback"
             else:
                 # Fallback to simple line
                 coordinates = [
@@ -282,106 +429,10 @@ class WalkScoreService:
                 }
             )
 
-        # Count features with full overpass geometry
-        overpass_count = 0
-        for f in features:
-            props = f.get("properties", {})  # type: ignore
-            source = props.get("source", "")  # type: ignore
-            if "overpass" in str(source):
-                overpass_count += 1
-
         logger.info(
-            f"Returned {len(features)} segments ({overpass_count} with full geometry)"
+            f"Returned {len(features)} segments ({full_geom_count} with pre-computed full geometry)"
         )
         return features
-
-    def _query_overpass_ways(
-        self,
-        node_ids: list[int],
-        min_lat: float,
-        min_lng: float,
-        max_lat: float,
-        max_lng: float,
-    ) -> list[dict[str, Any]]:
-        """Query Overpass API for OSM ways containing the given nodes."""
-        node_set = ",".join(
-            [str(nid) for nid in node_ids[:1000]]
-        )  # Limit to 1000 nodes
-
-        # Query for ways that contain any of our nodes
-        overpass_query = f"""
-        [out:json][timeout:25];
-        (
-          node(id:{node_set});
-          way(bn)({min_lat},{min_lng},{max_lat},{max_lng})["highway"];
-        );
-        out geom;
-        """
-
-        try:
-            overpass_url = "https://overpass-api.de/api/interpreter"
-            response = requests.post(
-                overpass_url, data={"data": overpass_query}, timeout=30
-            )
-            response.raise_for_status()
-
-            data = response.json()
-            ways = [
-                elem for elem in data.get("elements", []) if elem.get("type") == "way"
-            ]
-
-            logger.info(f"Overpass returned {len(ways)} ways")
-            return ways
-
-        except Exception as e:
-            logger.error(f"Overpass API error: {e}")
-            return []
-
-    def _build_way_lookup(
-        self, ways_data: list[dict[str, Any]], segments_df: pd.DataFrame
-    ) -> dict[tuple[int, int], dict[str, Any]]:
-        """
-        Build lookup from (node_start, node_end) -> way geometry.
-
-        For each way, check if it contains any of our segment endpoints.
-        """
-        lookup: dict[tuple[int, int], dict[str, Any]] = {}
-
-        for way in ways_data:
-            way_nodes = way.get("nodes", [])
-            way_geom = way.get("geometry", [])
-
-            if len(way_geom) < 2:
-                continue
-
-            # Convert geometry to coordinate list
-            coords = [[pt["lon"], pt["lat"]] for pt in way_geom]
-
-            # Check each segment to see if this way connects its endpoints
-            for _, seg in segments_df.iterrows():
-                start_id = seg["id_start"]
-                end_id = seg["id_end"]
-
-                # Check if both nodes are in this way
-                if start_id in way_nodes and end_id in way_nodes:
-                    start_idx = way_nodes.index(start_id)
-                    end_idx = way_nodes.index(end_id)
-
-                    # Extract sub-geometry between start and end
-                    if start_idx < end_idx:
-                        segment_coords = coords[start_idx : end_idx + 1]
-                    else:
-                        segment_coords = coords[end_idx : start_idx + 1]
-                        segment_coords.reverse()
-
-                    if len(segment_coords) >= 2:
-                        lookup[(start_id, end_id)] = {
-                            "coordinates": segment_coords,
-                            "osm_way_id": way.get("id"),
-                        }
-
-        logger.info(f"Mapped {len(lookup)} segments to full OSM geometries")
-        return lookup
 
     def get_scores_in_bbox(
         self, min_lng: float, min_lat: float, max_lng: float, max_lat: float

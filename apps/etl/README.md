@@ -9,6 +9,7 @@ Data processing pipeline for the MapsModes platform.
 - **OSM Extract** (`jobs/osm_extract.py`) - Extract and process OpenStreetMap data
 - **Aggregate Indices** (`jobs/aggregate_indices.py`) - Compute walkability/bikeability indices
 - **Publish Tract Summary** (`jobs/publish_tract_summary.py`) - Generate final tract summaries
+- **Generate Street Geometries** (`jobs/generate_street_geometries.py`) - Pre-compute full OSM street geometries for walk score visualization
 
 ### Shared Libraries
 - **AWS Helpers** (`libs/aws_utils.py`) - S3, Athena, and Lambda utilities
@@ -54,6 +55,7 @@ poetry run pytest tests/test_geo_utils.py
 2. **OSM Extract** - Download street network and POI data
 3. **Aggregate Indices** - Calculate walkability/bikeability scores
 4. **Publish Summary** - Generate final tract-level summaries
+5. **Generate Street Geometries** (Weekly) - Pre-compute full OSM geometries for heatmap visualization
 
 ## AWS Deployment
 
@@ -62,6 +64,7 @@ ETL jobs are deployed as AWS Lambda functions with scheduled triggers:
 - **OSM Extract** - Monthly on 1st at 7 AM UTC
 - **Aggregate Indices** - Monthly on 1st at 8 AM UTC
 - **Publish Summary** - Monthly on 1st at 9 AM UTC
+- **Generate Street Geometries** - Weekly on Mondays at 10 AM UTC
 
 ```bash
 # Deploy all ETL functions
