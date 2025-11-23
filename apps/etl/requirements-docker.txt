@@ -1,0 +1,17 @@
+# Docker-specific requirements for OSMnx Lambda function
+# These include all geospatial dependencies
+
+# Core dependencies
+boto3==1.34.0
+python-dotenv==1.0.0
+
+# Geospatial stack
+numpy==1.26.2
+pandas==2.1.4
+networkx==3.2.1
+osmnx==1.9.1
+
+# OSMnx dependencies (explicitly listed for clarity)
+geopandas==0.14.1
+shapely==2.0.2
+requests==2.32.5

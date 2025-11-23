@@ -3,15 +3,17 @@ import mapboxgl from "mapbox-gl";
 import "mapbox-gl/dist/mapbox-gl.css";
 import "./Map.css";
 import WalkScoreDisplay from "./WalkScoreDisplay";
+import NavigationPanel from "./NavigationPanel";
 import type { SearchResult } from "../types/search";
 
 interface MapProps {
   selectedLocation?: SearchResult | null;
+  showNavigation?: boolean;
 }
 
 mapboxgl.accessToken = import.meta.env.VITE_MAPBOX_TOKEN || "";
 
-const Map: React.FC<MapProps> = ({ selectedLocation }) => {
+const Map: React.FC<MapProps> = ({ selectedLocation, showNavigation = false }) => {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<mapboxgl.Map | null>(null);
   const initedRef = useRef(false);
@@ -255,6 +257,7 @@ const Map: React.FC<MapProps> = ({ selectedLocation }) => {
       <div ref={containerRef} className="map-container" />
 
       {mapRef.current && <WalkScoreDisplay map={mapRef.current} />}
+      {mapRef.current && showNavigation && <NavigationPanel map={mapRef.current} />}
 
       {rendered && !error && (
         <div className="map-info">

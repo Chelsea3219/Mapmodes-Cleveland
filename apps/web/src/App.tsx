@@ -9,6 +9,7 @@ function App() {
   const [selectedLocation, setSelectedLocation] = useState<SearchResult | null>(
     null,
   );
+  const [showNavigation, setShowNavigation] = useState(false);
 
   const handleSearch = (query: string) => {
     console.log("Searching for:", query);
@@ -25,12 +26,20 @@ function App() {
 
       <main className="main-content">
         <div className="map-section">
-          <Map selectedLocation={selectedLocation} />
+          <Map selectedLocation={selectedLocation} showNavigation={showNavigation} />
           <SearchBar
             onSearch={handleSearch}
             onLocationSelect={handleLocationSelect}
             placeholder="Search for a location"
           />
+          
+          <button
+            className="navigation-toggle-btn"
+            onClick={() => setShowNavigation(!showNavigation)}
+            title={showNavigation ? "Hide Navigation" : "Show Navigation"}
+          >
+            {showNavigation ? "🗺️" : "🚶"}
+          </button>
         </div>
       </main>
     </div>
