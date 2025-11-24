@@ -3,9 +3,10 @@ import "./Header.css";
 
 interface HeaderProps {
   location?: string;
+  onBuildPathClick?: () => void;
 }
 
-const Header: React.FC<HeaderProps> = ({ location = "Cleveland, OH" }) => {
+const Header: React.FC<HeaderProps> = ({ location = "Cleveland, OH", onBuildPathClick }) => {
   return (
     <header className="main-header">
       <div className="header-container">
@@ -13,7 +14,13 @@ const Header: React.FC<HeaderProps> = ({ location = "Cleveland, OH" }) => {
           <h1 className="logo-text">MapsModes</h1>
         </div>
         <div className="header-right">
-          <span className="build-path-label">Build Path</span>
+          <button 
+            className="build-path-button" 
+            onClick={onBuildPathClick}
+            title="Click to build a walking route"
+          >
+            🚶 Build Path
+          </button>
           <div className="location-badge">{location} - 12mi</div>
         </div>
       </div>

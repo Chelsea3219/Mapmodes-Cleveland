@@ -27,7 +27,6 @@ Globals:
   Function:
     Timeout: 30
     MemorySize: 512
-    Runtime: python3.12
     Environment:
       Variables:
         ENVIRONMENT: !Ref Environment
@@ -42,6 +41,7 @@ Resources:
     Type: AWS::Serverless::Function
     Properties:
       FunctionName: !Sub "${ProjectName}-${Environment}-api"
+      Runtime: python3.12
       CodeUri: ../../apps/api/
       Handler: src.main.lambda_handler
       Timeout: 60  # Increased for walk score data processing
@@ -84,6 +84,7 @@ Resources:
     Type: AWS::Serverless::Function
     Properties:
       FunctionName: !Sub "${ProjectName}-${Environment}-acs-ingest"
+      Runtime: python3.12
       CodeUri: ../../apps/etl/
       Handler: jobs.acs_ingest.lambda_handler
       Timeout: 900  # 15 minutes for data processing
@@ -112,6 +113,7 @@ Resources:
     Type: AWS::Serverless::Function
     Properties:
       FunctionName: !Sub "${ProjectName}-${Environment}-osm-extract"
+      Runtime: python3.12
       CodeUri: ../../apps/etl/
       Handler: jobs.osm_extract.lambda_handler
       Timeout: 900  # 15 minutes for OSM data processing
@@ -131,6 +133,7 @@ Resources:
     Type: AWS::Serverless::Function
     Properties:
       FunctionName: !Sub "${ProjectName}-${Environment}-aggregate-indices"
+      Runtime: python3.12
       CodeUri: ../../apps/etl/
       Handler: jobs.aggregate_indices.lambda_handler
       Timeout: 900  # 15 minutes for index calculations
@@ -166,6 +169,7 @@ Resources:
     Type: AWS::Serverless::Function
     Properties:
       FunctionName: !Sub "${ProjectName}-${Environment}-publish-tract-summary"
+      Runtime: python3.12
       CodeUri: ../../apps/etl/
       Handler: jobs.publish_tract_summary.lambda_handler
       Timeout: 600  # 10 minutes for final processing
@@ -194,6 +198,7 @@ Resources:
     Type: AWS::Serverless::Function
     Properties:
       FunctionName: !Sub "${ProjectName}-${Environment}-generate-street-geometries"
+      Runtime: python3.12
       CodeUri: ../../apps/etl/
       Handler: jobs.generate_street_geometries.lambda_handler
       Timeout: 900  # 15 minutes for Overpass API calls and processing
@@ -215,6 +220,41 @@ Resources:
               - logs:CreateLogStream
               - logs:PutLogEvents
             Resource: "*"
+
+  ProcessWalkGraphFunctionV2:
+    Type: AWS::Serverless::Function
+    Properties:
+      PackageType: Image
+      ImageUri: processwalkgraphfunction:latest
+      Timeout: 900  # 15 minutes for OSMnx graph download and processing
+      MemorySize: 3008  # Maximum memory for large graph processing
+      Architectures:
+        - x86_64
+      Environment:
+        Variables:
+          ENVIRONMENT: !Ref Environment
+          S3_CURATED_BUCKET: !Sub "${ProjectName}-${Environment}-curated-data"
+      Events:
+        ScheduledEvent:
+          Type: Schedule
+          Properties:
+            Schedule: cron(0 11 ? * MON *)  # Weekly on Mondays at 11 AM UTC (after street geometries)
+            Description: "Weekly walk network graph generation for navigation"
+            Enabled: !If [IsProd, true, false]
+      Policies:
+        - S3FullAccessPolicy:
+            BucketName: !Ref CuratedDataBucket
+        - Statement:
+          - Effect: Allow
+            Action:
+              - logs:CreateLogGroup
+              - logs:CreateLogStream
+              - logs:PutLogEvents
+            Resource: "*"
+    Metadata:
+      DockerTag: latest
+      DockerContext: ../../apps/etl
+      Dockerfile: Dockerfile
 
   # API Gateway
   MapsModesApi:
@@ -370,7 +410,7 @@ Outputs:
 
   ETLFunctionNames:
     Description: "ETL Lambda function names"
-    Value: !Sub "${ACSIngestFunction},${OSMExtractFunction},${AggregateIndicesFunction},${PublishTractSummaryFunction},${GenerateStreetGeometriesFunction}"
+    Value: !Sub "${ACSIngestFunction},${OSMExtractFunction},${AggregateIndicesFunction},${PublishTractSummaryFunction},${GenerateStreetGeometriesFunction},${ProcessWalkGraphFunctionV2}"
     Export:
       Name: !Sub "${ProjectName}-${Environment}-etl-functions"
 
