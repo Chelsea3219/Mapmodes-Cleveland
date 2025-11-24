@@ -47,6 +47,36 @@
   margin-right: 3rem;
 }
 
+.build-path-button {
+  font-family:
+    "Roboto",
+    system-ui,
+    -apple-system,
+    sans-serif;
+  font-size: 0.875rem;
+  color: #1f2937;
+  font-weight: 600;
+  background: #fae1fa;
+  border: none;
+  padding: 0.5rem 1rem;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.2s;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.build-path-button:hover {
+  background: #f4d5f4;
+  transform: translateY(-1px);
+  box-shadow: 0 2px 8px rgba(250, 225, 250, 0.4);
+}
+
+.build-path-button:active {
+  transform: translateY(0);
+}
+
 .build-path-label {
   font-family:
     "Roboto",

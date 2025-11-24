@@ -137,9 +137,9 @@ const NavigationPanel: React.FC<NavigationPanelProps> = ({ map, onClose }) => {
         "line-cap": "round",
       },
       paint: {
-        "line-color": "#667eea",
-        "line-width": 6,
-        "line-opacity": 0.8,
+        "line-color": "#d946ef",
+        "line-width": 5,
+        "line-opacity": 0.9,
       },
     });
 

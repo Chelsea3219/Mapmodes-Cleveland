@@ -9,11 +9,12 @@ import type { SearchResult } from "../types/search";
 interface MapProps {
   selectedLocation?: SearchResult | null;
   showNavigation?: boolean;
+  onNavigationClose?: () => void;
 }
 
 mapboxgl.accessToken = import.meta.env.VITE_MAPBOX_TOKEN || "";
 
-const Map: React.FC<MapProps> = ({ selectedLocation, showNavigation = false }) => {
+const Map: React.FC<MapProps> = ({ selectedLocation, showNavigation = false, onNavigationClose }) => {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<mapboxgl.Map | null>(null);
   const initedRef = useRef(false);
@@ -257,7 +258,12 @@ const Map: React.FC<MapProps> = ({ selectedLocation, showNavigation = false }) =
       <div ref={containerRef} className="map-container" />
 
       {mapRef.current && <WalkScoreDisplay map={mapRef.current} />}
-      {mapRef.current && showNavigation && <NavigationPanel map={mapRef.current} />}
+      {mapRef.current && showNavigation && (
+        <NavigationPanel 
+          map={mapRef.current} 
+          onClose={onNavigationClose} 
+        />
+      )}
 
       {rendered && !error && (
         <div className="map-info">

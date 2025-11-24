@@ -3,7 +3,7 @@
   top: 80px;
   left: 20px;
   width: 380px;
-  max-height: calc(100vh - 120px);
+  max-height: calc(100vh - 100px);
   background: white;
   border-radius: 12px;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
@@ -16,8 +16,8 @@
 .navigation-header {
   padding: 16px 20px;
   border-bottom: 1px solid #e5e7eb;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  color: white;
+  background: #fae1fa;
+  color: #1f2937;
 }
 
 .navigation-header h2 {
@@ -35,9 +35,9 @@
 .toggle-button {
   flex: 1;
   padding: 8px 12px;
-  border: 1px solid rgba(255, 255, 255, 0.3);
-  background: rgba(255, 255, 255, 0.1);
-  color: white;
+  border: 1px solid rgba(0, 0, 0, 0.1);
+  background: rgba(255, 255, 255, 0.5);
+  color: #1f2937;
   border-radius: 6px;
   cursor: pointer;
   font-size: 13px;
@@ -46,13 +46,14 @@
 }
 
 .toggle-button:hover {
-  background: rgba(255, 255, 255, 0.2);
+  background: rgba(255, 255, 255, 0.7);
 }
 
 .toggle-button.active {
   background: white;
-  color: #667eea;
-  border-color: white;
+  color: #1f2937;
+  border-color: #1f2937;
+  font-weight: 600;
 }
 
 .navigation-inputs {
@@ -75,25 +76,26 @@
 
 .input-group input {
   width: 100%;
-  padding: 10px 12px 10px 36px;
+  padding: 6px 10px;
   border: 1px solid #d1d5db;
   border-radius: 8px;
-  font-size: 14px;
+  font-size: 12px;
   transition: border-color 0.2s;
+  box-sizing: border-box;
 }
 
 .input-group input:focus {
   outline: none;
-  border-color: #667eea;
-  box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+  border-color: #fae1fa;
+  box-shadow: 0 0 0 3px rgba(250, 225, 250, 0.3);
 }
 
 .input-icon {
   position: absolute;
-  left: 12px;
-  top: 36px;
+  left: -20px;
+  top: 30px;
   color: #9ca3af;
-  font-size: 16px;
+  font-size: 13px;
 }
 
 .use-current-location {
@@ -102,24 +104,25 @@
   gap: 6px;
   margin-top: 8px;
   padding: 6px 12px;
-  background: #f3f4f6;
+  background: #fae1fa;
   border: none;
   border-radius: 6px;
   font-size: 12px;
-  color: #667eea;
+  color: #1f2937;
   cursor: pointer;
   transition: background 0.2s;
+  font-weight: 500;
 }
 
 .use-current-location:hover {
-  background: #e5e7eb;
+  background: #f4d5f4;
 }
 
 .get-route-button {
   width: 100%;
   padding: 12px;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  color: white;
+  background: #fae1fa;
+  color: #1f2937;
   border: none;
   border-radius: 8px;
   font-size: 14px;
@@ -130,7 +133,8 @@
 
 .get-route-button:hover:not(:disabled) {
   transform: translateY(-1px);
-  box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
+  box-shadow: 0 4px 12px rgba(250, 225, 250, 0.4);
+  background: #f4d5f4;
 }
 
 .get-route-button:disabled {
@@ -165,7 +169,7 @@
 .stat-value {
   font-size: 20px;
   font-weight: 700;
-  color: #667eea;
+  color: #1f2937;
   display: block;
 }
 
@@ -191,7 +195,7 @@
 }
 
 .address-icon {
-  color: #667eea;
+  color: #1f2937;
   flex-shrink: 0;
 }
 
@@ -213,7 +217,7 @@
   margin-bottom: 8px;
   background: #f9fafb;
   border-radius: 8px;
-  border-left: 3px solid #667eea;
+  border-left: 3px solid #fae1fa;
   transition: background 0.2s;
 }
 
@@ -225,8 +229,8 @@
   flex-shrink: 0;
   width: 24px;
   height: 24px;
-  background: #667eea;
-  color: white;
+  background: #fae1fa;
+  color: #1f2937;
   border-radius: 50%;
   display: flex;
   align-items: center;
@@ -263,7 +267,7 @@
   width: 40px;
   height: 40px;
   border: 4px solid #f3f4f6;
-  border-top-color: #667eea;
+  border-top-color: #fae1fa;
   border-radius: 50%;
   animation: spin 0.8s linear infinite;
   margin-bottom: 16px;
@@ -288,9 +292,9 @@
   position: absolute;
   top: 16px;
   right: 16px;
-  background: rgba(255, 255, 255, 0.2);
+  background: rgba(0, 0, 0, 0.05);
   border: none;
-  color: white;
+  color: #1f2937;
   width: 32px;
   height: 32px;
   border-radius: 50%;
@@ -303,7 +307,7 @@
 }
 
 .close-button:hover {
-  background: rgba(255, 255, 255, 0.3);
+  background: rgba(0, 0, 0, 0.1);
 }
 
 /* Scrollbar styling */

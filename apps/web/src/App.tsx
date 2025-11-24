@@ -20,26 +20,36 @@ function App() {
     setSelectedLocation(result);
   };
 
+  const handleBuildPathClick = () => {
+    setShowNavigation(true);
+  };
+
   return (
     <div className="App">
-      <Header location="Cleveland, OH" />
+      <Header location="Cleveland, OH" onBuildPathClick={handleBuildPathClick} />
 
       <main className="main-content">
         <div className="map-section">
-          <Map selectedLocation={selectedLocation} showNavigation={showNavigation} />
+          <Map 
+            selectedLocation={selectedLocation} 
+            showNavigation={showNavigation}
+            onNavigationClose={() => setShowNavigation(false)}
+          />
           <SearchBar
             onSearch={handleSearch}
             onLocationSelect={handleLocationSelect}
             placeholder="Search for a location"
           />
           
-          <button
-            className="navigation-toggle-btn"
-            onClick={() => setShowNavigation(!showNavigation)}
-            title={showNavigation ? "Hide Navigation" : "Show Navigation"}
-          >
-            {showNavigation ? "🗺️" : "🚶"}
-          </button>
+          {!showNavigation && (
+            <button
+              className="navigation-toggle-btn"
+              onClick={() => setShowNavigation(true)}
+              title="Show Navigation"
+            >
+              🚶
+            </button>
+          )}
         </div>
       </main>
     </div>
