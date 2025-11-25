@@ -84,7 +84,6 @@ def bike_score_tracts(address):
 
 
     # Bike Score
-    # Ranking : available_bikes and slope = 1, bike_lane_density and intersection_density = 2, amenities and hubs = 3, %Bing = 4
     bike_score = (0.15*joined_tracts['%Biking'] + 0.25*joined_tracts['bike_lane_density'] + 0.18*joined_tracts['intersection_density']
                   +0.08*joined_tracts['slope'] + 0.18*amenity_score + 0.08*available_bike_score + 0.08*hub_score)
     #print(joined_tracts, amenity_score, available_bike_score, hub_score)
