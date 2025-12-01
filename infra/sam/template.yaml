@@ -256,6 +256,113 @@ Resources:
       DockerContext: ../../apps/etl
       Dockerfile: Dockerfile
 
+  ProcessBikeGraphFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      PackageType: Image
+      ImageUri: processbikegraphfunction:latest
+      ImageConfig:
+        Command:
+          - "jobs.process_bike_graph.lambda_handler"
+      Timeout: 900  # 15 minutes for bike network graph download and processing
+      MemorySize: 3008  # Maximum memory for large graph processing
+      Architectures:
+        - x86_64
+      Environment:
+        Variables:
+          ENVIRONMENT: !Ref Environment
+          S3_CURATED_BUCKET: !Sub "${ProjectName}-${Environment}-curated-data"
+      Events:
+        ScheduledEvent:
+          Type: Schedule
+          Properties:
+            Schedule: cron(0 12 ? * MON *)  # Weekly on Mondays at 12 PM UTC (after walk graph)
+            Description: "Weekly bike network graph and bike score generation"
+            Enabled: !If [IsProd, true, false]
+      Policies:
+        - S3FullAccessPolicy:
+            BucketName: !Ref CuratedDataBucket
+        - Statement:
+          - Effect: Allow
+            Action:
+              - logs:CreateLogGroup
+              - logs:CreateLogStream
+              - logs:PutLogEvents
+            Resource: "*"
+    Metadata:
+      DockerTag: latest
+      DockerContext: ../../apps/etl
+      Dockerfile: Dockerfile.bike
+
+  GenerateBikeGeometriesFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      PackageType: Image
+      ImageUri: generatebikegeometriesfunction:latest
+      ImageConfig:
+        Command:
+          - "jobs.generate_bike_geometries.lambda_handler"
+      Timeout: 900  # 15 minutes for Overpass API calls and bike geometry processing
+      MemorySize: 2048  # More memory for geometry processing
+      Architectures:
+        - x86_64
+      Environment:
+        Variables:
+          ENVIRONMENT: !Ref Environment
+          S3_CURATED_BUCKET: !Sub "${ProjectName}-${Environment}-curated-data"
+      Events:
+        ScheduledEvent:
+          Type: Schedule
+          Properties:
+            Schedule: cron(30 12 ? * MON *)  # Weekly on Mondays at 12:30 PM UTC (after bike graph)
+            Description: "Weekly bike geometry generation for visualization"
+            Enabled: !If [IsProd, true, false]
+      Policies:
+        - S3FullAccessPolicy:
+            BucketName: !Ref CuratedDataBucket
+        - Statement:
+          - Effect: Allow
+            Action:
+              - logs:CreateLogGroup
+              - logs:CreateLogStream
+              - logs:PutLogEvents
+            Resource: "*"
+    Metadata:
+      DockerTag: latest
+      DockerContext: ../../apps/etl
+      Dockerfile: Dockerfile.bike
+
+  # Transit Data Functions
+  GTFSStaticIngestFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub "${ProjectName}-${Environment}-gtfs-static-ingest"
+      Runtime: python3.12
+      CodeUri: ../../apps/etl/
+      Handler: jobs.gtfs_static_ingest.lambda_handler
+      Timeout: 600  # 10 minutes for downloading and processing GTFS data
+      MemorySize: 1024
+      Environment:
+        Variables:
+          GCRTA_GTFS_STATIC_URL: "http://www.riderta.com/sites/default/files/gtfs/latest/google_transit.zip"
+      Events:
+        ScheduledEvent:
+          Type: Schedule
+          Properties:
+            Schedule: cron(0 5 ? * SUN *)  # Weekly on Sundays at 5 AM UTC
+            Description: "Weekly GTFS static data ingestion from GCRTA"
+            Enabled: !If [IsProd, true, false]
+      Policies:
+        - S3FullAccessPolicy:
+            BucketName: !Ref CuratedDataBucket
+        - Statement:
+          - Effect: Allow
+            Action:
+              - logs:CreateLogGroup
+              - logs:CreateLogStream
+              - logs:PutLogEvents
+            Resource: "*"
+
   # API Gateway
   MapsModesApi:
     Type: AWS::Serverless::Api
@@ -410,7 +517,7 @@ Outputs:
 
   ETLFunctionNames:
     Description: "ETL Lambda function names"
-    Value: !Sub "${ACSIngestFunction},${OSMExtractFunction},${AggregateIndicesFunction},${PublishTractSummaryFunction},${GenerateStreetGeometriesFunction},${ProcessWalkGraphFunctionV2}"
+    Value: !Sub "${ACSIngestFunction},${OSMExtractFunction},${AggregateIndicesFunction},${PublishTractSummaryFunction},${GenerateStreetGeometriesFunction},${ProcessWalkGraphFunctionV2},${ProcessBikeGraphFunction},${GenerateBikeGeometriesFunction}"
     Export:
       Name: !Sub "${ProjectName}-${Environment}-etl-functions"
 

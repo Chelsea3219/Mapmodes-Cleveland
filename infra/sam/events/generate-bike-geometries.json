@@ -1,0 +1,5 @@
+{
+  "input_path": "s3://mapsmodes-dev-curated-data/bike_scores/bike_segments.csv",
+  "output_path": "s3://mapsmodes-dev-curated-data/bike_scores/bike_geometries.csv",
+  "bbox": [41.390159, -81.879688, 41.602029, -81.538086]
+}

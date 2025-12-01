@@ -27,7 +27,7 @@ class Settings(BaseSettings):
         "http://localhost:5173",
         "http://localhost:3000",
         "http://mapsmodes-dev-frontend.s3-website.us-east-2.amazonaws.com",
-        "https://dd10zea9d4.execute-api.us-east-2.amazonaws.com",
+        "https://p98g6mous6.execute-api.us-east-2.amazonaws.com",
     ]
     API_LOG_LEVEL: str = "INFO"
 

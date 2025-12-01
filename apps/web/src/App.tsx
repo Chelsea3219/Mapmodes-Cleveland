@@ -10,6 +10,7 @@ function App() {
     null,
   );
   const [showNavigation, setShowNavigation] = useState(false);
+  const [currentLocation, setCurrentLocation] = useState("Cleveland, OH");
 
   const handleSearch = (query: string) => {
     console.log("Searching for:", query);
@@ -26,7 +27,7 @@ function App() {
 
   return (
     <div className="App">
-      <Header location="Cleveland, OH" onBuildPathClick={handleBuildPathClick} />
+      <Header location={currentLocation} onBuildPathClick={handleBuildPathClick} />
 
       <main className="main-content">
         <div className="map-section">
@@ -34,6 +35,7 @@ function App() {
             selectedLocation={selectedLocation} 
             showNavigation={showNavigation}
             onNavigationClose={() => setShowNavigation(false)}
+            onLocationChange={setCurrentLocation}
           />
           <SearchBar
             onSearch={handleSearch}

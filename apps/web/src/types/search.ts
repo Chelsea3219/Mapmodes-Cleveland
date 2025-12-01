@@ -10,10 +10,25 @@ export interface Coordinates {
   longitude: number;
 }
 
+export interface ContextInfo {
+  street?: string;
+  neighborhood?: string;
+  postcode?: string;
+  place?: string;
+  region?: string;
+  country?: string;
+}
+
 export interface SearchResult {
   name: string;
-  feature_type: "neighborhood" | "place" | "locality" | string;
-  place_formatted: string;
+  mapbox_id: string;
+  feature_type: "neighborhood" | "place" | "locality" | "poi" | "address" | "street" | string;
+  address?: string;
+  full_address?: string;
+  place_formatted?: string;
   coordinates: Coordinates;
-  bbox: BoundingBox;
+  bbox?: BoundingBox;  // Optional - only areas have bounding boxes
+  context?: ContextInfo;
+  poi_category?: string;
+  poi_category_ids?: string[];
 }
