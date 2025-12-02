@@ -1,8 +1,11 @@
-import React, { useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import mapboxgl from "mapbox-gl";
 import "./NavigationPanel.css";
 import { NavigationClient } from "../lib/navigationClient";
 import type { NavigationRoute, RouteRequest } from "../types/navigation";
+import type { SearchResult } from "../types/search";
+import { fetchSearchResults } from "../lib/searchClient";
+import { debounce } from "../lib/debounce";
 
 const navigationClient = new NavigationClient();
 
@@ -15,9 +18,116 @@ const NavigationPanel: React.FC<NavigationPanelProps> = ({ map, onClose }) => {
   const [mode, setMode] = useState<"simple" | "detailed">("simple");
   const [originInput, setOriginInput] = useState("");
   const [destInput, setDestInput] = useState("");
+  const [originSelected, setOriginSelected] = useState<{
+    label: string;
+    lat: number;
+    lng: number;
+  } | null>(null);
+  const [destSelected, setDestSelected] = useState<{
+    label: string;
+    lat: number;
+    lng: number;
+  } | null>(null);
+  const [originResults, setOriginResults] = useState<SearchResult[]>([]);
+  const [destResults, setDestResults] = useState<SearchResult[]>([]);
+  const [originLoading, setOriginLoading] = useState(false);
+  const [destLoading, setDestLoading] = useState(false);
+  const [originError, setOriginError] = useState<string | null>(null);
+  const [destError, setDestError] = useState<string | null>(null);
+  const [activeDropdown, setActiveDropdown] = useState<"origin" | "dest" | null>(null);
   const [route, setRoute] = useState<NavigationRoute | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const searchControllersRef = useRef<{
+    origin: AbortController | null;
+    dest: AbortController | null;
+  }>({ origin: null, dest: null });
+
+  useEffect(() => {
+    return () => {
+      searchControllersRef.current.origin?.abort();
+      searchControllersRef.current.dest?.abort();
+    };
+  }, []);
+
+  const resetSearchState = (type: "origin" | "dest") => {
+    if (type === "origin") {
+      setOriginResults([]);
+      setOriginLoading(false);
+      setOriginError(null);
+    } else {
+      setDestResults([]);
+      setDestLoading(false);
+      setDestError(null);
+    }
+    setActiveDropdown(null);
+  };
+
+  const runSearch = useMemo(
+    () =>
+      debounce(async (type: "origin" | "dest", value: string) => {
+        const trimmed = value.trim();
+        if (trimmed.length < 2) {
+          resetSearchState(type);
+          return;
+        }
+
+        const controller = new AbortController();
+        if (searchControllersRef.current[type]) {
+          searchControllersRef.current[type]?.abort();
+        }
+        searchControllersRef.current[type] = controller;
+
+        if (type === "origin") {
+          setOriginLoading(true);
+          setOriginError(null);
+        } else {
+          setDestLoading(true);
+          setDestError(null);
+        }
+
+        try {
+          const data = await fetchSearchResults(trimmed, {
+            signal: controller.signal,
+            limit: 5,
+          });
+
+          if (type === "origin") {
+            setOriginResults(data.results);
+            setOriginLoading(false);
+            setOriginError(null);
+          } else {
+            setDestResults(data.results);
+            setDestLoading(false);
+            setDestError(null);
+          }
+          setActiveDropdown(type);
+        } catch (err) {
+          if ((err as Error).name === "AbortError") {
+            return;
+          }
+          const message = "Unable to search locations right now.";
+          if (type === "origin") {
+            setOriginError(message);
+            setOriginLoading(false);
+            setOriginResults([]);
+          } else {
+            setDestError(message);
+            setDestLoading(false);
+            setDestResults([]);
+          }
+          setActiveDropdown(type);
+        }
+      }, 250),
+    [],
+  );
+
+  useEffect(() => {
+    return () => {
+      runSearch.cancel();
+    };
+  }, [runSearch]);
 
   const parseCoordinates = (input: string): { lat: number; lng: number } | null => {
     // Try to parse "lat, lng" or "lat,lng"
@@ -45,33 +155,63 @@ const NavigationPanel: React.FC<NavigationPanelProps> = ({ map, onClose }) => {
           lng: position.coords.longitude,
         };
         const coordString = `${coords.lat.toFixed(6)}, ${coords.lng.toFixed(6)}`;
-        
+
         if (type === "origin") {
           setOriginInput(coordString);
+          setOriginSelected({
+            label: "Current Location",
+            lat: coords.lat,
+            lng: coords.lng,
+          });
+          setActiveDropdown(null);
         } else {
           setDestInput(coordString);
+          setDestSelected({
+            label: "Current Location",
+            lat: coords.lat,
+            lng: coords.lng,
+          });
+          setActiveDropdown(null);
         }
       },
-      (error) => {
-        setError(`Failed to get location: ${error.message}`);
-      }
+      (geoError) => {
+        setError(`Failed to get location: ${geoError.message}`);
+      },
     );
+  };
+
+  const handleSelectResult = (type: "origin" | "dest", result: SearchResult) => {
+    const coords = {
+      lat: result.coordinates.latitude,
+      lng: result.coordinates.longitude,
+    };
+    const label = result.full_address || result.place_formatted || result.name;
+
+    if (type === "origin") {
+      setOriginInput(label);
+      setOriginSelected({ label, ...coords });
+      setOriginResults([]);
+    } else {
+      setDestInput(label);
+      setDestSelected({ label, ...coords });
+      setDestResults([]);
+    }
+    setActiveDropdown(null);
   };
 
   const handleGetRoute = async () => {
     setError(null);
-    
-    // Parse coordinates from inputs
-    const origin = parseCoordinates(originInput);
-    const dest = parseCoordinates(destInput);
+
+    const origin = originSelected || parseCoordinates(originInput);
+    const dest = destSelected || parseCoordinates(destInput);
 
     if (!origin) {
-      setError("Please enter valid origin coordinates (e.g., 41.5051, -81.6934)");
+      setError("Please choose a start location from search results.");
       return;
     }
 
     if (!dest) {
-      setError("Please enter valid destination coordinates (e.g., 41.5009, -81.6746)");
+      setError("Please choose a destination from search results.");
       return;
     }
 
@@ -216,8 +356,8 @@ const NavigationPanel: React.FC<NavigationPanelProps> = ({ map, onClose }) => {
 
     // Fit map to route bounds
     const bounds = coordinates.reduce(
-      (bounds: mapboxgl.LngLatBounds, coord: [number, number]) => bounds.extend(coord),
-      new mapboxgl.LngLatBounds(coordinates[0] as [number, number], coordinates[0] as [number, number])
+      (b: mapboxgl.LngLatBounds, coord: [number, number]) => b.extend(coord),
+      new mapboxgl.LngLatBounds(coordinates[0] as [number, number], coordinates[0] as [number, number]),
     );
 
     map.fitBounds(bounds, {
@@ -239,6 +379,44 @@ const NavigationPanel: React.FC<NavigationPanelProps> = ({ map, onClose }) => {
       if (map.getSource("route")) map.removeSource("route");
       if (map.getSource("route-points")) map.removeSource("route-points");
     }
+  };
+
+  const renderSuggestions = (
+    type: "origin" | "dest",
+    results: SearchResult[],
+    isLoading: boolean,
+    searchError: string | null,
+  ) => {
+    const isActive = activeDropdown === type;
+    if (!isActive) return null;
+
+    return (
+      <div className="nav-suggestions">
+        {isLoading && <div className="nav-suggestion muted">Searching...</div>}
+        {!isLoading && searchError && (
+          <div className="nav-suggestion error">{searchError}</div>
+        )}
+        {!isLoading &&
+          !searchError &&
+          results.map((result, idx) => (
+            <button
+              key={`${result.mapbox_id || result.name}-${idx}`}
+              type="button"
+              className="nav-suggestion"
+              onMouseDown={(event) => event.preventDefault()}
+              onClick={() => handleSelectResult(type, result)}
+            >
+              <div className="nav-suggestion-name">{result.name}</div>
+              <div className="nav-suggestion-meta">
+                {result.place_formatted || result.full_address || "Cleveland, OH"}
+              </div>
+            </button>
+          ))}
+        {!isLoading && !searchError && results.length === 0 && (
+          <div className="nav-suggestion muted">No matches found.</div>
+        )}
+      </div>
+    );
   };
 
   return (
@@ -273,9 +451,18 @@ const NavigationPanel: React.FC<NavigationPanelProps> = ({ map, onClose }) => {
           <input
             id="origin"
             type="text"
-            placeholder="41.5051, -81.6934"
+            placeholder="Search for a start location"
             value={originInput}
-            onChange={(e) => setOriginInput(e.target.value)}
+            onChange={(e) => {
+              const value = e.target.value;
+              setOriginInput(value);
+              setOriginSelected(null);
+              runSearch("origin", value);
+            }}
+            onFocus={() => {
+              if (originResults.length > 0) setActiveDropdown("origin");
+            }}
+            onBlur={() => setTimeout(() => setActiveDropdown(null), 150)}
           />
           <button
             className="use-current-location"
@@ -283,6 +470,7 @@ const NavigationPanel: React.FC<NavigationPanelProps> = ({ map, onClose }) => {
           >
             📍 Use my location
           </button>
+          {renderSuggestions("origin", originResults, originLoading, originError)}
         </div>
 
         <div className="input-group">
@@ -291,9 +479,18 @@ const NavigationPanel: React.FC<NavigationPanelProps> = ({ map, onClose }) => {
           <input
             id="destination"
             type="text"
-            placeholder="41.5009, -81.6746"
+            placeholder="Search for a destination"
             value={destInput}
-            onChange={(e) => setDestInput(e.target.value)}
+            onChange={(e) => {
+              const value = e.target.value;
+              setDestInput(value);
+              setDestSelected(null);
+              runSearch("dest", value);
+            }}
+            onFocus={() => {
+              if (destResults.length > 0) setActiveDropdown("dest");
+            }}
+            onBlur={() => setTimeout(() => setActiveDropdown(null), 150)}
           />
           <button
             className="use-current-location"
@@ -301,6 +498,7 @@ const NavigationPanel: React.FC<NavigationPanelProps> = ({ map, onClose }) => {
           >
             📍 Use my location
           </button>
+          {renderSuggestions("dest", destResults, destLoading, destError)}
         </div>
 
         {route && (
@@ -316,7 +514,11 @@ const NavigationPanel: React.FC<NavigationPanelProps> = ({ map, onClose }) => {
           <button
             className="get-route-button"
             onClick={handleGetRoute}
-            disabled={loading || !originInput || !destInput}
+            disabled={
+              loading ||
+              (!originSelected && !parseCoordinates(originInput)) ||
+              (!destSelected && !parseCoordinates(destInput))
+            }
           >
             {loading ? "Finding Route..." : "Get Directions"}
           </button>
@@ -343,7 +545,7 @@ const NavigationPanel: React.FC<NavigationPanelProps> = ({ map, onClose }) => {
             <div style={{ fontSize: "48px", marginBottom: "16px" }}>🗺️</div>
             <p>Enter coordinates to get walking directions</p>
             <p style={{ fontSize: "12px", marginTop: "8px", color: "#9ca3af" }}>
-              Example: 41.5051, -81.6934
+              Example: Little Italy
             </p>
           </div>
         )}
@@ -415,3 +617,4 @@ const NavigationPanel: React.FC<NavigationPanelProps> = ({ map, onClose }) => {
 };
 
 export default NavigationPanel;
+
