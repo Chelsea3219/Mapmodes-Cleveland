@@ -82,12 +82,103 @@ class IndicesAggregator:
         """Calculate bikeability index for each tract."""
         logger.info("Calculating bikeability indices")
 
-        # TODO: Implement bikeability calculation
-        # Factors:
-        # - Bike lane presence and connectivity
-        # - Street slope and safety
-        # - Bike parking availability
-        # - Traffic volume and speed
+        # Bike score calculation factors:
+        # 1. Bike lane density and quality (from OSM data)
+        # 2. Network connectivity (intersection density)
+        # 3. Slope/elevation (flatter is better for biking)
+        # 4. Amenity accessibility (destinations within bike distance)
+        # 5. Traffic safety (speed limits, traffic volume)
+        
+        # For each tract, calculate component scores
+        for idx, row in tract_data.iterrows():
+            geoid = row.get("GEOID")
+            
+            # Component 1: Bike infrastructure score (0-100)
+            # Count bike lanes, protected lanes, and bike paths in tract
+            bike_infra_score = self._calculate_bike_infrastructure(geoid, osm_data)
+            
+            # Component 2: Network connectivity (0-100)
+            # Higher intersection density = better bike network
+            connectivity_score = self._calculate_bike_connectivity(geoid, osm_data)
+            
+            # Component 3: Terrain suitability (0-100)
+            # Flatter terrain = higher score
+            terrain_score = self._calculate_terrain_suitability(geoid)
+            
+            # Component 4: Destination accessibility (0-100)
+            # Access to amenities within biking distance
+            accessibility_score = self._calculate_bike_accessibility(geoid, osm_data)
+            
+            # Weighted average of components
+            # Weights: 35% infrastructure, 25% connectivity, 15% terrain, 25% accessibility
+            tract_data.loc[idx, "bike_score"] = (
+                0.35 * bike_infra_score +
+                0.25 * connectivity_score +
+                0.15 * terrain_score +
+                0.25 * accessibility_score
+            )
+            
+            # Store component scores for analysis
+            tract_data.loc[idx, "bike_infra_score"] = bike_infra_score
+            tract_data.loc[idx, "bike_connectivity_score"] = connectivity_score
+            tract_data.loc[idx, "bike_terrain_score"] = terrain_score
+            tract_data.loc[idx, "bike_accessibility_score"] = accessibility_score
+        
+        logger.info(
+            f"Bike score statistics: "
+            f"mean={tract_data['bike_score'].mean():.1f}, "
+            f"min={tract_data['bike_score'].min():.1f}, "
+            f"max={tract_data['bike_score'].max():.1f}"
+        )
+
+        return tract_data
+    
+    def _calculate_bike_infrastructure(
+        self, geoid: str, osm_data: dict[str, dict[str, Any]]
+    ) -> float:
+        """Calculate bike infrastructure score for a tract."""
+        # TODO: Implement using OSM bike lane data
+        # Count:
+        # - Protected bike lanes (cycleway:track): 3 points per mile
+        # - Standard bike lanes (cycleway:lane): 2 points per mile
+        # - Shared lanes (cycleway:shared_lane): 1 point per mile
+        # Normalize to 0-100 scale
+        return 50.0  # Placeholder
+    
+    def _calculate_bike_connectivity(
+        self, geoid: str, osm_data: dict[str, dict[str, Any]]
+    ) -> float:
+        """Calculate bike network connectivity for a tract."""
+        # TODO: Implement using OSM street network
+        # Measure:
+        # - Intersection density (more intersections = more route options)
+        # - Network completeness (connected vs fragmented)
+        # - Average block length (shorter = more flexible routing)
+        return 50.0  # Placeholder
+    
+    def _calculate_terrain_suitability(self, geoid: str) -> float:
+        """Calculate terrain suitability for biking."""
+        # TODO: Implement using elevation data
+        # Cleveland has varied terrain - some areas flat, some hilly
+        # Score based on average slope:
+        # - 0-2% slope: 100 points (excellent)
+        # - 2-5% slope: 75 points (good)
+        # - 5-8% slope: 50 points (moderate)
+        # - 8%+ slope: 25 points (challenging)
+        return 70.0  # Placeholder - Cleveland is moderately hilly
+    
+    def _calculate_bike_accessibility(
+        self, geoid: str, osm_data: dict[str, dict[str, Any]]
+    ) -> float:
+        """Calculate accessibility to destinations by bike."""
+        # TODO: Implement using POI data
+        # Count amenities within 2 miles (comfortable bike distance):
+        # - Grocery stores, restaurants
+        # - Parks and recreation
+        # - Schools, libraries
+        # - Employment centers
+        # Weight by distance (closer = better)
+        return 60.0  # Placeholder
 
         tract_data["bike_score"] = 0.0
         return tract_data

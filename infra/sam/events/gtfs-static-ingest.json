@@ -1,0 +1,6 @@
+{
+  "source": "aws.events",
+  "detail-type": "Scheduled Event",
+  "time": "2024-01-15T05:00:00Z",
+  "detail": {}
+}

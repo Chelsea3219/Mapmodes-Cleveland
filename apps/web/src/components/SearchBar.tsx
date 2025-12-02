@@ -145,6 +145,48 @@ const SearchBar: React.FC<SearchBarProps> = (props) => {
     onLocationSelect?.(result);
   };
 
+  const getResultIcon = (result: SearchResult): string => {
+    switch (result.feature_type) {
+      case "poi":
+        return "place";
+      case "address":
+        return "home";
+      case "street":
+        return "route";
+      case "neighborhood":
+      case "locality":
+        return "location_city";
+      case "place":
+        return "location_on";
+      default:
+        return "location_on";
+    }
+  };
+
+  const getResultSubtext = (result: SearchResult): string => {
+    // For POIs, show category and location
+    if (result.feature_type === "poi" && result.poi_category) {
+      const location = result.context?.place || result.place_formatted || "Cleveland, OH";
+      return `${result.poi_category} • ${location}`;
+    }
+    
+    // For addresses, show the full address
+    if (result.feature_type === "address" && result.full_address) {
+      return result.full_address;
+    }
+    
+    // For streets, show street + neighborhood/place
+    if (result.feature_type === "street") {
+      const parts = [];
+      if (result.context?.neighborhood) parts.push(result.context.neighborhood);
+      if (result.context?.place) parts.push(result.context.place);
+      return parts.length > 0 ? parts.join(", ") : result.place_formatted || "Cleveland, OH";
+    }
+    
+    // Default: use place_formatted
+    return result.place_formatted || "Cleveland, OH";
+  };
+
   const handleSubmit = (event: React.FormEvent) => {
     event.preventDefault();
     const trimmed = query.trim();
@@ -236,7 +278,7 @@ const SearchBar: React.FC<SearchBarProps> = (props) => {
             !error &&
             results.map((result, index) => (
               <button
-                key={`${result.name}-${result.coordinates.latitude}-${result.coordinates.longitude}-${index}`}
+                key={`${result.mapbox_id}-${index}`}
                 id={`search-suggestion-${index}`}
                 type="button"
                 role="option"
@@ -248,9 +290,14 @@ const SearchBar: React.FC<SearchBarProps> = (props) => {
                 onMouseEnter={() => setHighlightedIndex(index)}
                 onClick={() => handleSelect(result)}
               >
-                <div className="suggestion-name">{result.name}</div>
-                <div className="suggestion-meta">
-                  {result.place_formatted || "Cleveland, OH"}
+                <span className="material-icons suggestion-icon" aria-hidden="true">
+                  {getResultIcon(result)}
+                </span>
+                <div className="suggestion-content">
+                  <div className="suggestion-name">{result.name}</div>
+                  <div className="suggestion-meta">
+                    {getResultSubtext(result)}
+                  </div>
                 </div>
               </button>
             ))}

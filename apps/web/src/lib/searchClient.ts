@@ -6,7 +6,7 @@ export interface SearchResponse {
 }
 
 const DEFAULT_SEARCH_ENDPOINT =
-  "https://dd10zea9d4.execute-api.us-east-2.amazonaws.com/dev/search";
+  "https://p98g6mous6.execute-api.us-east-2.amazonaws.com/dev/search";
 
 const trimTrailingSlash = (value: string) =>
   value.endsWith("/") ? value.slice(0, -1) : value;
@@ -27,6 +27,9 @@ export const resolveSearchEndpoint = (): string => {
 
 export interface FetchSearchOptions {
   signal?: AbortSignal;
+  includePois?: boolean;
+  includeAddresses?: boolean;
+  limit?: number;
 }
 
 export const fetchSearchResults = async (
@@ -39,7 +42,26 @@ export const fetchSearchResults = async (
   }
 
   const endpoint = resolveSearchEndpoint();
-  const url = `${endpoint}?q=${encodeURIComponent(trimmedQuery)}`;
+  
+  // Build query parameters
+  const params = new URLSearchParams({
+    q: encodeURIComponent(trimmedQuery),
+  });
+  
+  // Add optional parameters
+  if (options.limit !== undefined) {
+    params.append('limit', options.limit.toString());
+  }
+  
+  if (options.includePois !== undefined) {
+    params.append('include_pois', options.includePois.toString());
+  }
+  
+  if (options.includeAddresses !== undefined) {
+    params.append('include_addresses', options.includeAddresses.toString());
+  }
+  
+  const url = `${endpoint}?${params.toString()}`;
 
   const response = await fetch(url, {
     method: "GET",

@@ -15,3 +15,6 @@ osmnx==1.9.1
 geopandas==0.14.1
 shapely==2.0.2
 requests==2.32.5
+
+# GTFS-Realtime parsing
+gtfs-realtime-bindings==1.0.0

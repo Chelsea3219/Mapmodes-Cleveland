@@ -21,7 +21,7 @@ const Header: React.FC<HeaderProps> = ({ location = "Cleveland, OH", onBuildPath
           >
             🚶 Build Path
           </button>
-          <div className="location-badge">{location} - 12mi</div>
+          <div className="location-badge">{location}</div>
         </div>
       </div>
     </header>

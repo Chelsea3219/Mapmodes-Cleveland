@@ -5,12 +5,12 @@ version = 0.1
 stack_name = "mapsmodes-dev"
 s3_prefix = "mapsmodes-dev"
 region = "us-east-2"
-profile = "default"
-confirm_changeset = true
+profile = "mapmodes"
+confirm_changeset = false
 capabilities = "CAPABILITY_IAM"
 parameter_overrides = "Environment=\"dev\" ProjectName=\"mapsmodes\""
-image_repositories = []
 resolve_s3 = true
+resolve_image_repos = true
 disable_rollback = true
 
 [prod]

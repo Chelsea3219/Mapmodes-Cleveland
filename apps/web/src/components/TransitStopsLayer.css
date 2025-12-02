@@ -1,0 +1,58 @@
+.transit-layer-toggle {
+  position: absolute;
+  top: 10px;
+  right: 60px; /* Positioned to the left of the zoom controls (approx 40px wide) */
+  z-index: 10; /* Ensure it's above map tiles */
+  pointer-events: auto;
+}
+
+.transit-toggle-btn {
+  display: flex;
+  align-items: center;
+  gap: 8px; /* Increased gap for padding the icon */
+  padding: 8px 12px;
+  background: white;
+  border: 1px solid #ddd;
+  border-radius: 4px;
+  color: #333;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  box-shadow: 0 0 0 2px rgba(0,0,0,0.1);
+  transition: all 0.2s ease;
+  font-family: inherit;
+}
+
+.transit-toggle-btn:hover {
+  background: #f8f9fa;
+}
+
+.transit-toggle-btn.active {
+  background: #1976d2;
+  color: white;
+  border-color: #1565c0;
+}
+
+.transit-toggle-btn.active:hover {
+  background: #1565c0;
+}
+
+/* Popup styles */
+.transit-stop-popup {
+  padding: 4px;
+  min-width: 150px;
+}
+
+.transit-stop-popup h4 {
+  margin: 0 0 8px 0;
+  font-size: 14px;
+  color: #0d47a1;
+  font-weight: 600;
+}
+
+.transit-stop-popup p {
+  margin: 4px 0;
+  font-size: 12px;
+  color: #333;
+}
+

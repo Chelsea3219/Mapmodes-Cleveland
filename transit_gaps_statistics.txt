@@ -1,0 +1,7 @@
+TRANSIT COVERAGE GAPS - KEY STATISTICS
+==================================================
+
+Total Bus Stops: 5,624
+Area Without Transit: 28.0%
+Average Distance to Stop: 976m
+Median Distance to Stop: 385m

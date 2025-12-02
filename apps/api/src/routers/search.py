@@ -26,6 +26,16 @@ class BoundingBox(BaseModel):
     max_lat: float = Field(..., description="Maximum latitude")
 
 
+class ContextInfo(BaseModel):
+    """Context information about the location."""
+    street: Optional[str] = Field(None, description="Street name")
+    neighborhood: Optional[str] = Field(None, description="Neighborhood name")
+    postcode: Optional[str] = Field(None, description="Postal/ZIP code")
+    place: Optional[str] = Field(None, description="City/place name")
+    region: Optional[str] = Field(None, description="State/region name")
+    country: Optional[str] = Field(None, description="Country name")
+
+
 class Coordinates(BaseModel):
     """Geographic coordinates."""
     latitude: float
@@ -41,7 +51,10 @@ class SearchResult(BaseModel):
     full_address: Optional[str] = Field(None, description="Complete formatted address")
     place_formatted: Optional[str] = Field(None, description="Formatted place context")
     coordinates: Coordinates = Field(..., description="Geographic coordinates")
-    bbox: BoundingBox = Field(..., description="Bounding box for map zoom - always present for area-based results")
+    bbox: Optional[BoundingBox] = Field(None, description="Bounding box for map zoom (areas only)")
+    context: Optional[ContextInfo] = Field(None, description="Context information (street, city, etc.)")
+    poi_category: Optional[str] = Field(None, description="POI category if this is a point of interest")
+    poi_category_ids: Optional[list[str]] = Field(None, description="POI category IDs")
 
 
 class SearchResponse(BaseModel):
@@ -91,37 +104,53 @@ async def search(
         description="Bounding box to limit search area. Format: 'min_lng,min_lat,max_lng,max_lat'. Default is Greater Cleveland area.",
     ),
     types: Optional[str] = Query(
-        "country,region,postcode,district,place,locality,neighborhood",
-        description="Comma-separated feature types to include. Default focuses on areas with bounding boxes.",
+        None,
+        description="Comma-separated feature types to include (e.g., 'poi,address,place'). If not specified, includes all types.",
+    ),
+    include_pois: bool = Query(
+        True,
+        description="Include points of interest (POIs) in results",
+    ),
+    include_addresses: bool = Query(
+        True,
+        description="Include specific street addresses in results",
     ),
 ) -> SearchResponse:
     """
     Search for locations and return complete details.
     
-    This endpoint focuses on AREA-BASED results (cities, neighborhoods, regions)
-    in the Cleveland, Ohio area that have bounding boxes for map navigation.
-    POIs and specific addresses are excluded.
+    This endpoint supports searching for:
+    - **Neighborhoods & Places**: University Circle, Tremont, Downtown Cleveland
+    - **POIs (Points of Interest)**: Museums, restaurants, parks, businesses
+    - **Addresses**: Specific street addresses like "1234 Euclid Ave"
+    - **Regions**: Cities, districts, postal codes
     
-    By default, searches are:
+    By default, searches include all types (places, POIs, addresses) and are:
     - Limited to the Greater Cleveland area (bbox: -81.9,41.3,-81.5,41.7)
     - Biased toward Cleveland coordinates (proximity: -81.69,41.50)
     - Limited to US locations
     
-    This endpoint uses Mapbox's forward geocoding API to return immediate results
-    with all necessary information including coordinates and bounding boxes.
+    Use `include_pois=false` or `include_addresses=false` to filter result types.
     
-    The frontend can use this for:
-    1. Showing search suggestions as the user types
-    2. Getting coordinates to center the map when a location is selected
-    3. Getting the bbox to adjust map zoom to show the entire location area
-    
-    Example usage:
-    - `/search?q=University Circle` - Returns the University Circle neighborhood in Cleveland
-    - `/search?q=Downtown` - Returns downtown areas in Cleveland
-    - `/search?q=Tremont` - Returns the Tremont neighborhood
-    
-    Note: All results are guaranteed to have bounding boxes. POIs without areas are filtered out.
+    Example queries:
+    - "Cleveland Museum of Art" - Returns the specific POI
+    - "1234 Euclid Ave" - Returns the specific address
+    - "University Circle" - Returns the neighborhood area
+    - "coffee shop" - Returns nearby coffee shops (POIs)
+    - "Tremont" - Returns the Tremont neighborhood
     """
+    # Build types list based on filters
+    if types is None:
+        type_list = []
+        # Always include area-based types
+        type_list.extend(["country", "region", "postcode", "district", "place", "locality", "neighborhood", "street"])
+        # Add POIs and addresses based on flags
+        if include_pois:
+            type_list.append("poi")
+        if include_addresses:
+            type_list.append("address")
+        types = ",".join(type_list)
+    
     # Build request parameters for Mapbox API
     params = {
         "q": q,
@@ -163,7 +192,6 @@ async def search(
             )
             
             # Parse bounding box if available
-            # The bbox is crucial for the frontend to adjust map zoom
             bbox = None
             if properties.get("bbox"):
                 bbox_data = properties["bbox"]
@@ -174,12 +202,31 @@ async def search(
                     max_lat=bbox_data[3],
                 )
             
-            # Skip results without bounding boxes (POIs, specific addresses)
-            # We only want area-based results for map navigation
-            if bbox is None:
-                continue
+            # Parse context information
+            context = None
+            if properties.get("context"):
+                ctx = properties["context"]
+                context = ContextInfo(
+                    street=ctx.get("street", {}).get("name") if ctx.get("street") else None,
+                    neighborhood=ctx.get("neighborhood", {}).get("name") if ctx.get("neighborhood") else None,
+                    postcode=ctx.get("postcode", {}).get("name") if ctx.get("postcode") else None,
+                    place=ctx.get("place", {}).get("name") if ctx.get("place") else None,
+                    region=ctx.get("region", {}).get("name") if ctx.get("region") else None,
+                    country=ctx.get("country", {}).get("name") if ctx.get("country") else None,
+                )
+            
+            # Get POI information if available
+            poi_category = None
+            poi_category_ids = None
+            if properties.get("poi_category"):
+                # Handle both string and list formats from Mapbox
+                cat = properties["poi_category"]
+                poi_category = cat[0] if isinstance(cat, list) else cat
+            if properties.get("poi_category_ids"):
+                poi_category_ids = properties["poi_category_ids"]
             
             # Create search result with all necessary data
+            # Now includes POIs and addresses, not just areas
             result = SearchResult(
                 name=properties["name"],
                 mapbox_id=properties["mapbox_id"],
@@ -188,7 +235,10 @@ async def search(
                 full_address=properties.get("full_address"),
                 place_formatted=properties.get("place_formatted"),
                 coordinates=coords,
-                bbox=bbox,
+                bbox=bbox,  # May be None for POIs/addresses
+                context=context,
+                poi_category=poi_category,
+                poi_category_ids=poi_category_ids,
             )
             results.append(result)
         

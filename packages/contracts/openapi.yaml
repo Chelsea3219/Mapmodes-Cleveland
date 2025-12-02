@@ -125,6 +125,72 @@ paths:
               schema:
                 $ref: '#/components/schemas/WalkScoreHeatmap'
 
+  /heatmap/bike-scores:
+    get:
+      tags:
+        - Heatmap
+      summary: Get bike score heatmap
+      description: Get bike score data for visualization in a bounding box. Returns bike network segments with scores based on infrastructure, connectivity, and terrain.
+      parameters:
+        - name: min_lng
+          in: query
+          required: true
+          schema:
+            type: number
+            format: float
+          description: Minimum longitude
+        - name: min_lat
+          in: query
+          required: true
+          schema:
+            type: number
+            format: float
+          description: Minimum latitude
+        - name: max_lng
+          in: query
+          required: true
+          schema:
+            type: number
+            format: float
+          description: Maximum longitude
+        - name: max_lat
+          in: query
+          required: true
+          schema:
+            type: number
+            format: float
+          description: Maximum latitude
+        - name: format
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [geojson, points]
+            default: geojson
+          description: Response format (geojson for segments, points for individual scores)
+        - name: geometry_type
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [simple, full]
+            default: simple
+          description: Geometry type (simple for 2-point lines, full for OSM curves)
+        - name: max_features
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 10000
+          description: Maximum features to return
+      responses:
+        '200':
+          description: GeoJSON FeatureCollection with bike score data
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BikeScoreHeatmap'
+
   /tracts/summary:
     get:
       tags:
@@ -553,6 +619,120 @@ components:
             id:
               type: integer
             walk_score:
+              type: number
+            intensity:
+              type: number
+
+    BikeScoreHeatmap:
+      type: object
+      properties:
+        type:
+          type: string
+          enum: [FeatureCollection]
+        bbox:
+          type: array
+          items:
+            type: number
+        metadata:
+          type: object
+          properties:
+            data_type:
+              type: string
+              description: Type of data (bike_segments or bike_points)
+            features_count:
+              type: integer
+            city:
+              type: string
+            score_range:
+              type: object
+              properties:
+                min:
+                  type: number
+                max:
+                  type: number
+            geometry_type:
+              type: string
+              enum: [simple, full]
+            score_factors:
+              type: array
+              items:
+                type: string
+              description: Factors used in bike score calculation
+        features:
+          type: array
+          items:
+            oneOf:
+              - $ref: '#/components/schemas/BikeScoreLineFeature'
+              - $ref: '#/components/schemas/BikeScorePointFeature'
+
+    BikeScoreLineFeature:
+      type: object
+      properties:
+        type:
+          type: string
+          enum: [Feature]
+        geometry:
+          type: object
+          properties:
+            type:
+              type: string
+              enum: [LineString]
+            coordinates:
+              type: array
+              items:
+                type: array
+                items:
+                  type: number
+        properties:
+          type: object
+          properties:
+            street_name:
+              type: string
+            bike_score:
+              type: number
+              description: Bike score (0-500, higher is better for cycling)
+            distance_m:
+              type: number
+            start_id:
+              type: integer
+            end_id:
+              type: integer
+            start_score:
+              type: number
+            end_score:
+              type: number
+            intensity:
+              type: number
+              description: Normalized score for visualization (0-1)
+            source:
+              type: string
+              description: Data source (bike_precomputed_full_geometry or bike_segments_simple)
+            geometry_points:
+              type: integer
+              description: Number of coordinate points in geometry
+
+    BikeScorePointFeature:
+      type: object
+      properties:
+        type:
+          type: string
+          enum: [Feature]
+        geometry:
+          type: object
+          properties:
+            type:
+              type: string
+              enum: [Point]
+            coordinates:
+              type: array
+              items:
+                type: number
+        properties:
+          type: object
+          properties:
+            id:
+              type: integer
+            bike_score:
               type: number
             intensity:
               type: number

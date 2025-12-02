@@ -2,7 +2,7 @@ import type { NavigationRoute, RouteRequest } from "../types/navigation";
 
 const API_BASE_URL =
   import.meta.env.VITE_API_BASE_URL ||
-  "https://dd10zea9d4.execute-api.us-east-2.amazonaws.com/dev";
+  "https://p98g6mous6.execute-api.us-east-2.amazonaws.com/dev";
 
 export class NavigationClient {
   private baseUrl: string;

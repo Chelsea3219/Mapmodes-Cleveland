@@ -13,7 +13,7 @@ This is a monorepo containing:
 
 ### Live Demo
 - **Frontend**: [http://mapsmodes-dev-frontend.s3-website.us-east-2.amazonaws.com](http://mapsmodes-dev-frontend.s3-website.us-east-2.amazonaws.com)
-- **API Documentation**: [https://dd10zea9d4.execute-api.us-east-2.amazonaws.com/dev/docs](https://dd10zea9d4.execute-api.us-east-2.amazonaws.com/dev/docs)
+- **API Documentation**: [https://p98g6mous6.execute-api.us-east-2.amazonaws.com/dev/docs](https://p98g6mous6.execute-api.us-east-2.amazonaws.com/dev/docs)
 
 ## Quick Start
 
@@ -256,4 +256,4 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for detailed guidelines.
 - [AWS SAM Documentation](https://docs.aws.amazon.com/serverless-application-model/)
 - [FastAPI Documentation](https://fastapi.tiangolo.com/)
 - [React Documentation](https://react.dev/)
-- [API Documentation (Live)](https://dd10zea9d4.execute-api.us-east-2.amazonaws.com/dev/docs)
+- [API Documentation (Live)](https://p98g6mous6.execute-api.us-east-2.amazonaws.com/dev/docs)
