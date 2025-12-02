@@ -7,6 +7,7 @@ import BikeScoreDisplay from "./BikeScoreDisplay";
 import TransitScoreDisplay from "./TransitScoreDisplay";
 import TransitStopsLayer from "./TransitStopsLayer";
 import NavigationPanel from "./NavigationPanel";
+import HeatmapToggle, { type HeatmapMode } from "./HeatmapToggle";
 import type { SearchResult } from "../types/search";
 
 interface MapProps {
@@ -18,7 +19,12 @@ interface MapProps {
 
 mapboxgl.accessToken = import.meta.env.VITE_MAPBOX_TOKEN || "";
 
-const Map: React.FC<MapProps> = ({ selectedLocation, showNavigation = false, onNavigationClose, onLocationChange }) => {
+const Map: React.FC<MapProps> = ({
+  selectedLocation,
+  showNavigation = false,
+  onNavigationClose,
+  onLocationChange,
+}) => {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<mapboxgl.Map | null>(null);
   const initedRef = useRef(false);
@@ -27,6 +33,7 @@ const Map: React.FC<MapProps> = ({ selectedLocation, showNavigation = false, onN
 
   const [rendered, setRendered] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [heatmapMode, setHeatmapMode] = useState<HeatmapMode>("walk");
 
   const [dbg, setDbg] = useState({
     styleLoads: 0,
@@ -66,8 +73,8 @@ const Map: React.FC<MapProps> = ({ selectedLocation, showNavigation = false, onN
       // Cleveland metro area bounds (includes suburbs)
       // Southwest corner to Northeast corner
       const clevelandBounds: mapboxgl.LngLatBoundsLike = [
-        [-82.05, 41.25],  // Southwest: past Lorain, south of Akron border
-        [-81.35, 41.65]   // Northeast: past Mentor, north to Lake Erie
+        [-82.05, 41.25], // Southwest: past Lorain, south of Akron border
+        [-81.35, 41.65], // Northeast: past Mentor, north to Lake Erie
       ];
 
       console.log("Creating Mapbox map...");
@@ -80,36 +87,44 @@ const Map: React.FC<MapProps> = ({ selectedLocation, showNavigation = false, onN
           zoom: 13.5, // Approximately 1000ft altitude
           attributionControl: true,
           maxBounds: clevelandBounds, // Restrict panning to Cleveland metro
-          minZoom: 10,  // Prevent zooming out too far
-          maxZoom: 18,  // Allow detailed street-level zoom
+          minZoom: 10, // Prevent zooming out too far
+          maxZoom: 18, // Allow detailed street-level zoom
         });
         mapRef.current = map;
         console.log("Map created:", map);
 
         // Add move listener for location updates
-        map.on('moveend', () => {
+        map.on("moveend", () => {
           if (locationUpdateTimeoutRef.current) {
             window.clearTimeout(locationUpdateTimeoutRef.current);
           }
-          
+
           locationUpdateTimeoutRef.current = window.setTimeout(async () => {
             if (!onLocationChange) return;
-            
+
             const center = map.getCenter();
             try {
               const response = await fetch(
-                `https://api.mapbox.com/geocoding/v5/mapbox.places/${center.lng},${center.lat}.json?types=place,locality&access_token=${mapboxgl.accessToken}`
+                `https://api.mapbox.com/geocoding/v5/mapbox.places/${center.lng},${center.lat}.json?types=place,locality&access_token=${mapboxgl.accessToken}`,
               );
               const data = await response.json();
-              
+
               if (data.features && data.features.length > 0) {
                 const place = data.features[0].text;
                 // Try to find state code
                 const context = data.features[0].context || [];
-                const region = context.find((c: any) => c.id.startsWith('region'));
-                const stateCode = region ? (region.short_code ? region.short_code.replace('US-', '') : region.text) : '';
-                
-                const locationString = stateCode ? `${place}, ${stateCode}` : place;
+                const region = context.find((c: any) =>
+                  c.id.startsWith("region"),
+                );
+                const stateCode = region
+                  ? region.short_code
+                    ? region.short_code.replace("US-", "")
+                    : region.text
+                  : "";
+
+                const locationString = stateCode
+                  ? `${place}, ${stateCode}`
+                  : place;
                 onLocationChange(locationString);
               }
             } catch (err) {
@@ -232,7 +247,7 @@ const Map: React.FC<MapProps> = ({ selectedLocation, showNavigation = false, onN
 
       try {
         const { bbox, coordinates } = selectedLocation;
-        
+
         let boundsValid = false;
         let bounds: mapboxgl.LngLatBoundsLike | undefined;
 
@@ -310,15 +325,25 @@ const Map: React.FC<MapProps> = ({ selectedLocation, showNavigation = false, onN
 
       <div ref={containerRef} className="map-container" />
 
-      {mapRef.current && <WalkScoreDisplay map={mapRef.current} />}
-      {mapRef.current && <BikeScoreDisplay map={mapRef.current} />}
+      {rendered && (
+        <HeatmapToggle activeMode={heatmapMode} onToggle={setHeatmapMode} />
+      )}
+      {rendered && mapRef.current && (
+        <WalkScoreDisplay
+          map={mapRef.current}
+          isVisible={heatmapMode === "walk"}
+        />
+      )}
+      {rendered && mapRef.current && (
+        <BikeScoreDisplay
+          map={mapRef.current}
+          isVisible={heatmapMode === "bike"}
+        />
+      )}
       {mapRef.current && <TransitScoreDisplay map={mapRef.current} />}
       {mapRef.current && <TransitStopsLayer map={mapRef.current} />}
       {mapRef.current && showNavigation && (
-        <NavigationPanel 
-          map={mapRef.current} 
-          onClose={onNavigationClose} 
-        />
+        <NavigationPanel map={mapRef.current} onClose={onNavigationClose} />
       )}
 
       {rendered && !error && (
@@ -336,5 +361,3 @@ const Map: React.FC<MapProps> = ({ selectedLocation, showNavigation = false, onN
 };
 
 export default Map;
-
-

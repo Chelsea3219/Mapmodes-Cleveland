@@ -4,9 +4,13 @@ import "./WalkScoreDisplay.css";
 
 interface WalkScoreDisplayProps {
   map: MapboxMap | null;
+  isVisible?: boolean;
 }
 
-const WalkScoreDisplay: React.FC<WalkScoreDisplayProps> = ({ map }) => {
+const WalkScoreDisplay: React.FC<WalkScoreDisplayProps> = ({
+  map,
+  isVisible = true,
+}) => {
   const [walkScore, setWalkScore] = useState<number | null>(null);
   const [loading, setLoading] = useState(false);
   const fetchTimeoutRef = useRef<number | null>(null);
@@ -19,6 +23,27 @@ const WalkScoreDisplay: React.FC<WalkScoreDisplayProps> = ({ map }) => {
       isMountedRef.current = false;
     };
   }, []);
+
+  // Control layer visibility based on isVisible prop
+  useEffect(() => {
+    if (!map) return;
+
+    const updateVisibility = () => {
+      if (map.getLayer("walk-score-lines-layer")) {
+        map.setLayoutProperty(
+          "walk-score-lines-layer",
+          "visibility",
+          isVisible ? "visible" : "none",
+        );
+      }
+    };
+
+    if (map.isStyleLoaded()) {
+      updateVisibility();
+    } else {
+      map.once("style.load", updateVisibility);
+    }
+  }, [map, isVisible]);
 
   // hash from start and end coordinates
   const getCoordHash = (coords: number[][]) => {
@@ -116,15 +141,15 @@ const WalkScoreDisplay: React.FC<WalkScoreDisplayProps> = ({ map }) => {
                   ["get", "walk_score"],
                   0,
                   "#ff0000",
-                  50,
+                  10,
                   "#ff4500",
-                  100,
+                  20,
                   "#ffa500",
-                  150,
+                  40,
                   "#ffff00",
-                  200,
+                  60,
                   "#90ee90",
-                  250,
+                  80,
                   "#00ff00",
                 ],
                 "line-width": [

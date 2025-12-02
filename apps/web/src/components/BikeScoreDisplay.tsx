@@ -4,9 +4,13 @@ import "./BikeScoreDisplay.css";
 
 interface BikeScoreDisplayProps {
   map: MapboxMap | null;
+  isVisible?: boolean;
 }
 
-const BikeScoreDisplay: React.FC<BikeScoreDisplayProps> = ({ map }) => {
+const BikeScoreDisplay: React.FC<BikeScoreDisplayProps> = ({
+  map,
+  isVisible = true,
+}) => {
   const [bikeScore, setBikeScore] = useState<number | null>(null);
   const [loading, setLoading] = useState(false);
   const fetchTimeoutRef = useRef<number | null>(null);
@@ -19,6 +23,27 @@ const BikeScoreDisplay: React.FC<BikeScoreDisplayProps> = ({ map }) => {
       isMountedRef.current = false;
     };
   }, []);
+
+  // Control layer visibility based on isVisible prop
+  useEffect(() => {
+    if (!map) return;
+
+    const updateVisibility = () => {
+      if (map.getLayer("bike-score-lines-layer")) {
+        map.setLayoutProperty(
+          "bike-score-lines-layer",
+          "visibility",
+          isVisible ? "visible" : "none",
+        );
+      }
+    };
+
+    if (map.isStyleLoaded()) {
+      updateVisibility();
+    } else {
+      map.once("style.load", updateVisibility);
+    }
+  }, [map, isVisible]);
 
   // hash from start and end coordinates
   const getCoordHash = (coords: number[][]) => {
@@ -115,17 +140,17 @@ const BikeScoreDisplay: React.FC<BikeScoreDisplayProps> = ({ map }) => {
                   ["linear"],
                   ["get", "bike_score"],
                   0,
-                  "#ff0000",    // Red - poor bike infrastructure
+                  "#ff0000", // Red - poor bike infrastructure
                   20,
-                  "#ff4500",    // Orange-red
+                  "#ff4500", // Orange-red
                   30,
-                  "#ffa500",    // Orange
+                  "#ffa500", // Orange
                   40,
-                  "#ffff00",    // Yellow
+                  "#ffff00", // Yellow
                   50,
-                  "#90ee90",    // Light green
+                  "#90ee90", // Light green
                   60,
-                  "#00ff00",    // Green - excellent bike infrastructure
+                  "#00ff00", // Green - excellent bike infrastructure
                 ],
                 "line-width": [
                   "interpolate",
