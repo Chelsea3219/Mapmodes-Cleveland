@@ -3,6 +3,7 @@ import mapboxgl from "mapbox-gl";
 import "./NavigationPanel.css";
 import { NavigationClient } from "../lib/navigationClient";
 import type { NavigationRoute, RouteRequest } from "../types/navigation";
+import LocationSearchInput from "./LocationSearchInput";
 
 const navigationClient = new NavigationClient();
 
@@ -15,9 +16,29 @@ const NavigationPanel: React.FC<NavigationPanelProps> = ({ map, onClose }) => {
   const [mode, setMode] = useState<"simple" | "detailed">("simple");
   const [originInput, setOriginInput] = useState("");
   const [destInput, setDestInput] = useState("");
+  const [originCoords, setOriginCoords] = useState<{ lat: number; lng: number } | null>(null);
+  const [destCoords, setDestCoords] = useState<{ lat: number; lng: number } | null>(null);
   const [route, setRoute] = useState<NavigationRoute | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const handleOriginChange = (value: string, coords?: { lat: number; lng: number }) => {
+    setOriginInput(value);
+    if (coords) {
+      setOriginCoords(coords);
+    } else {
+      setOriginCoords(null);
+    }
+  };
+
+  const handleDestChange = (value: string, coords?: { lat: number; lng: number }) => {
+    setDestInput(value);
+    if (coords) {
+      setDestCoords(coords);
+    } else {
+      setDestCoords(null);
+    }
+  };
 
   const parseCoordinates = (input: string): { lat: number; lng: number } | null => {
     // Try to parse "lat, lng" or "lat,lng"
@@ -48,8 +69,10 @@ const NavigationPanel: React.FC<NavigationPanelProps> = ({ map, onClose }) => {
         
         if (type === "origin") {
           setOriginInput(coordString);
+          setOriginCoords(coords);
         } else {
           setDestInput(coordString);
+          setDestCoords(coords);
         }
       },
       (error) => {
@@ -61,17 +84,17 @@ const NavigationPanel: React.FC<NavigationPanelProps> = ({ map, onClose }) => {
   const handleGetRoute = async () => {
     setError(null);
     
-    // Parse coordinates from inputs
-    const origin = parseCoordinates(originInput);
-    const dest = parseCoordinates(destInput);
+    // Use coords from search, or try to parse as coordinates
+    const origin = originCoords || parseCoordinates(originInput);
+    const dest = destCoords || parseCoordinates(destInput);
 
     if (!origin) {
-      setError("Please enter valid origin coordinates (e.g., 41.5051, -81.6934)");
+      setError("Please search for a starting location or enter coordinates (e.g., 41.5051, -81.6934)");
       return;
     }
 
     if (!dest) {
-      setError("Please enter valid destination coordinates (e.g., 41.5009, -81.6746)");
+      setError("Please search for a destination or enter coordinates (e.g., 41.5009, -81.6746)");
       return;
     }
 
@@ -229,6 +252,10 @@ const NavigationPanel: React.FC<NavigationPanelProps> = ({ map, onClose }) => {
   const clearRoute = () => {
     setRoute(null);
     setError(null);
+    setOriginInput("");
+    setDestInput("");
+    setOriginCoords(null);
+    setDestCoords(null);
     
     // Remove route from map
     if (map && map.isStyleLoaded()) {
@@ -267,41 +294,25 @@ const NavigationPanel: React.FC<NavigationPanelProps> = ({ map, onClose }) => {
       </div>
 
       <div className="navigation-inputs">
-        <div className="input-group">
-          <label htmlFor="origin">Starting Point</label>
-          <span className="input-icon">📍</span>
-          <input
-            id="origin"
-            type="text"
-            placeholder="41.5051, -81.6934"
-            value={originInput}
-            onChange={(e) => setOriginInput(e.target.value)}
-          />
-          <button
-            className="use-current-location"
-            onClick={() => handleUseCurrentLocation("origin")}
-          >
-            📍 Use my location
-          </button>
-        </div>
+        <LocationSearchInput
+          id="origin"
+          label="Starting Location"
+          icon="📍"
+          placeholder="Search for a location..."
+          value={originInput}
+          onChange={handleOriginChange}
+          onUseCurrentLocation={() => handleUseCurrentLocation("origin")}
+        />
 
-        <div className="input-group">
-          <label htmlFor="destination">Destination</label>
-          <span className="input-icon">🎯</span>
-          <input
-            id="destination"
-            type="text"
-            placeholder="41.5009, -81.6746"
-            value={destInput}
-            onChange={(e) => setDestInput(e.target.value)}
-          />
-          <button
-            className="use-current-location"
-            onClick={() => handleUseCurrentLocation("dest")}
-          >
-            📍 Use my location
-          </button>
-        </div>
+        <LocationSearchInput
+          id="destination"
+          label="Destination"
+          icon="🎯"
+          placeholder="Search for a destination..."
+          value={destInput}
+          onChange={handleDestChange}
+          onUseCurrentLocation={() => handleUseCurrentLocation("dest")}
+        />
 
         {route && (
           <button
@@ -341,9 +352,9 @@ const NavigationPanel: React.FC<NavigationPanelProps> = ({ map, onClose }) => {
         {!route && !loading && !error && (
           <div className="empty-state">
             <div style={{ fontSize: "48px", marginBottom: "16px" }}>🗺️</div>
-            <p>Enter coordinates to get walking directions</p>
+            <p>Search for locations to get walking directions</p>
             <p style={{ fontSize: "12px", marginTop: "8px", color: "#9ca3af" }}>
-              Example: 41.5051, -81.6934
+              Try "Little Italy" or "Cleveland Museum of Art"
             </p>
           </div>
         )}
