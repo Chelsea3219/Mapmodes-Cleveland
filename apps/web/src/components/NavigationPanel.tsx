@@ -130,7 +130,6 @@ const NavigationPanel: React.FC<NavigationPanelProps> = ({ map, onClose }) => {
   }, [runSearch]);
 
   const parseCoordinates = (input: string): { lat: number; lng: number } | null => {
-    // Try to parse "lat, lng" or "lat,lng"
     const match = input.trim().match(/^(-?\d+\.?\d*)\s*,\s*(-?\d+\.?\d*)$/);
     if (match) {
       const lat = parseFloat(match[1]);
@@ -227,8 +226,7 @@ const NavigationPanel: React.FC<NavigationPanelProps> = ({ map, onClose }) => {
 
       const navigationRoute = await navigationClient.getDirections(request);
       setRoute(navigationRoute);
-      
-      // Render route on map
+
       if (map) {
         renderRouteOnMap(navigationRoute);
       }
@@ -243,7 +241,6 @@ const NavigationPanel: React.FC<NavigationPanelProps> = ({ map, onClose }) => {
   const renderRouteOnMap = (navigationRoute: NavigationRoute) => {
     if (!map || !map.isStyleLoaded()) return;
 
-    // Remove existing route layers and sources
     if (map.getLayer("route-line")) map.removeLayer("route-line");
     if (map.getLayer("route-arrows")) map.removeLayer("route-arrows");
     if (map.getLayer("route-start")) map.removeLayer("route-start");
@@ -251,11 +248,8 @@ const NavigationPanel: React.FC<NavigationPanelProps> = ({ map, onClose }) => {
     if (map.getSource("route")) map.removeSource("route");
     if (map.getSource("route-points")) map.removeSource("route-points");
 
-    // Handle both GeoJSON Feature and plain geometry
-    // The API returns a Feature with nested geometry.geometry
     const geometry = (navigationRoute.geometry as any).geometry || navigationRoute.geometry;
-    
-    // Add route source
+
     const routeGeoJSON: GeoJSON.Feature<GeoJSON.LineString> = {
       type: "Feature",
       properties: {},
@@ -267,7 +261,6 @@ const NavigationPanel: React.FC<NavigationPanelProps> = ({ map, onClose }) => {
       data: routeGeoJSON,
     });
 
-    // Add route line layer
     map.addLayer({
       id: "route-line",
       type: "line",
@@ -283,7 +276,6 @@ const NavigationPanel: React.FC<NavigationPanelProps> = ({ map, onClose }) => {
       },
     });
 
-    // Add directional arrows on the route
     map.addLayer({
       id: "route-arrows",
       type: "symbol",
@@ -299,7 +291,6 @@ const NavigationPanel: React.FC<NavigationPanelProps> = ({ map, onClose }) => {
       },
     });
 
-    // Add start and end markers
     const coordinates = geometry.coordinates;
     const points: GeoJSON.FeatureCollection<GeoJSON.Point> = {
       type: "FeatureCollection",
@@ -354,7 +345,6 @@ const NavigationPanel: React.FC<NavigationPanelProps> = ({ map, onClose }) => {
       },
     });
 
-    // Fit map to route bounds
     const bounds = coordinates.reduce(
       (b: mapboxgl.LngLatBounds, coord: [number, number]) => b.extend(coord),
       new mapboxgl.LngLatBounds(coordinates[0] as [number, number], coordinates[0] as [number, number]),
@@ -369,8 +359,7 @@ const NavigationPanel: React.FC<NavigationPanelProps> = ({ map, onClose }) => {
   const clearRoute = () => {
     setRoute(null);
     setError(null);
-    
-    // Remove route from map
+
     if (map && map.isStyleLoaded()) {
       if (map.getLayer("route-line")) map.removeLayer("route-line");
       if (map.getLayer("route-arrows")) map.removeLayer("route-arrows");
@@ -422,10 +411,10 @@ const NavigationPanel: React.FC<NavigationPanelProps> = ({ map, onClose }) => {
   return (
     <div className="navigation-panel">
       <div className="navigation-header">
-        <h2>🚶 Walking Navigation</h2>
+        <h2>Walking Navigation</h2>
         {onClose && (
           <button className="close-button" onClick={onClose} aria-label="Close">
-            ×
+            X
           </button>
         )}
         <div className="navigation-toggle">
@@ -446,8 +435,8 @@ const NavigationPanel: React.FC<NavigationPanelProps> = ({ map, onClose }) => {
 
       <div className="navigation-inputs">
         <div className="input-group">
-          <label htmlFor="origin">Starting Point</label>
-          <span className="input-icon">📍</span>
+          <label htmlFor="origin">Start Location</label>
+          <span className="input-icon">S</span>
           <input
             id="origin"
             type="text"
@@ -468,14 +457,14 @@ const NavigationPanel: React.FC<NavigationPanelProps> = ({ map, onClose }) => {
             className="use-current-location"
             onClick={() => handleUseCurrentLocation("origin")}
           >
-            📍 Use my location
+            Use my location
           </button>
           {renderSuggestions("origin", originResults, originLoading, originError)}
         </div>
 
         <div className="input-group">
           <label htmlFor="destination">Destination</label>
-          <span className="input-icon">🎯</span>
+          <span className="input-icon">D</span>
           <input
             id="destination"
             type="text"
@@ -496,7 +485,7 @@ const NavigationPanel: React.FC<NavigationPanelProps> = ({ map, onClose }) => {
             className="use-current-location"
             onClick={() => handleUseCurrentLocation("dest")}
           >
-            📍 Use my location
+            Use my location
           </button>
           {renderSuggestions("dest", destResults, destLoading, destError)}
         </div>
@@ -535,15 +524,15 @@ const NavigationPanel: React.FC<NavigationPanelProps> = ({ map, onClose }) => {
 
         {error && !loading && (
           <div className="error-state">
-            <div className="error-icon">⚠️</div>
+            <div className="error-icon">!</div>
             <p>{error}</p>
           </div>
         )}
 
         {!route && !loading && !error && (
           <div className="empty-state">
-            <div style={{ fontSize: "48px", marginBottom: "16px" }}>🗺️</div>
-            <p>Enter coordinates to get walking directions</p>
+            <div style={{ fontSize: "48px", marginBottom: "16px" }}>...</div>
+            <p>Search for start and destination to get walking directions</p>
             <p style={{ fontSize: "12px", marginTop: "8px", color: "#9ca3af" }}>
               Example: Little Italy
             </p>
@@ -578,13 +567,13 @@ const NavigationPanel: React.FC<NavigationPanelProps> = ({ map, onClose }) => {
                 <div className="summary-addresses">
                   {route.summary.start_address && (
                     <div className="address-row">
-                      <span className="address-icon">🟢</span>
+                      <span className="address-icon">@</span>
                       <span>{route.summary.start_address}</span>
                     </div>
                   )}
                   {route.summary.end_address && (
                     <div className="address-row">
-                      <span className="address-icon">🔴</span>
+                      <span className="address-icon">#</span>
                       <span>{route.summary.end_address}</span>
                     </div>
                   )}
@@ -601,7 +590,7 @@ const NavigationPanel: React.FC<NavigationPanelProps> = ({ map, onClose }) => {
                     <div className="step-content">
                       <div className="step-instruction">{step.instruction}</div>
                       <div className="step-details">
-                        {NavigationClient.formatDistance(step.distance_meters)} •{" "}
+                        {NavigationClient.formatDistance(step.distance_meters)} �?�{" "}
                         {step.street_name}
                       </div>
                     </div>
