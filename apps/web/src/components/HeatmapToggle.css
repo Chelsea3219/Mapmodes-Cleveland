@@ -1,0 +1,103 @@
+.heatmap-toggle {
+  position: absolute;
+  top: 10px;
+  right: 180px; /* Positioned to the left of the transit stops toggle */
+  background: white;
+  border-radius: 4px;
+  padding: 8px 12px;
+  box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.1);
+  border: 1px solid #ddd;
+  z-index: 10;
+  font-family:
+    "Roboto",
+    system-ui,
+    -apple-system,
+    sans-serif;
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.toggle-label {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  color: #666;
+  letter-spacing: 0.5px;
+  white-space: nowrap;
+}
+
+.toggle-buttons {
+  display: flex;
+  gap: 2px;
+  background: #f0f0f0;
+  border-radius: 4px;
+  padding: 2px;
+}
+
+.toggle-btn {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 10px;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  color: #666;
+}
+
+.toggle-btn:hover {
+  background: rgba(255, 255, 255, 0.7);
+}
+
+.toggle-btn.active {
+  background: white;
+  color: #1f2937;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+}
+
+.toggle-btn.active .toggle-icon {
+  transform: scale(1.1);
+}
+
+.toggle-icon {
+  font-size: 16px;
+  line-height: 1;
+  transition: transform 0.2s ease;
+}
+
+.toggle-text {
+  font-size: 12px;
+  font-weight: 600;
+}
+
+@media (max-width: 768px) {
+  .heatmap-toggle {
+    top: 10px;
+    right: 150px;
+    padding: 6px 10px;
+  }
+
+  .toggle-label {
+    display: none;
+  }
+
+  .toggle-btn {
+    padding: 4px 8px;
+    gap: 2px;
+  }
+
+  .toggle-icon {
+    font-size: 14px;
+  }
+
+  .toggle-text {
+    font-size: 10px;
+  }
+}
